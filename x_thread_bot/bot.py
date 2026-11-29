@@ -42,7 +42,6 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-import anthropic
 from pydantic import BaseModel, Field
 
 MODEL = "claude-opus-5-5"
@@ -122,7 +121,7 @@ def x_weight(text: str) -> int:
     return sum(w(c) for c in unicodedata.normalize("NFC", text))
 
 
-def generate_thread(client: anthropic.Anthropic, theme: str, pattern: str, lang: str) -> Thread:
+def generate_thread(client: "anthropic.Anthropic", theme: str, pattern: str, lang: str) -> Thread:
     resp = client.messages.parse(
         model=MODEL,
         max_tokens=16000,
@@ -212,18 +211,28 @@ def main() -> int:
     ap.add_argument("--image-dir", help="1本目に添付する画像フォルダ")
     ap.add_argument("--image-rate", type=float, default=0.5, help="画像を付ける確率（A/B用）")
     ap.add_argument("--retries", type=int, default=3)
+    ap.add_argument("--input", help="生成済みスレッドのJSON（hook/replies/theme/pattern）。指定時はClaude APIを使わない")
     args = ap.parse_args()
 
-    client = anthropic.Anthropic()
-    theme = args.theme or random.choice(THEMES)
-    pattern = random.choice(HOOK_PATTERNS)
-
     thread, errors = None, []
-    for _ in range(args.retries):
-        thread = generate_thread(client, theme, pattern, args.lang)
+    if args.input:
+        # Claude Code セッション側で書いたスレッドを投稿するモード（APIキー不要）
+        data = json.loads(Path(args.input).read_text(encoding="utf-8"))
+        thread = Thread(hook=data["hook"], replies=data["replies"])
+        theme = data.get("theme", "manual")
+        pattern = data.get("pattern", "manual")
         errors = validate(thread)
-        if not errors:
-            break
+    else:
+        import anthropic
+
+        client = anthropic.Anthropic()
+        theme = args.theme or random.choice(THEMES)
+        pattern = random.choice(HOOK_PATTERNS)
+        for _ in range(args.retries):
+            thread = generate_thread(client, theme, pattern, args.lang)
+            errors = validate(thread)
+            if not errors:
+                break
     if errors:
         print("検証NG:", errors, file=sys.stderr)
         return 1
