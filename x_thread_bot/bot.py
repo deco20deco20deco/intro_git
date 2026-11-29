@@ -107,6 +107,7 @@ SYSTEM_PROMPT = """あなたはX（旧Twitter）で修羅場・恋愛・不倫�
 class Thread(BaseModel):
     hook: str = Field(description="1本目。続きを読みたくなるフック")
     replies: list[str] = Field(description="続きの自リプ。2〜4本", min_length=2, max_length=4)
+    poll: list[str] | None = Field(default=None, description="1本目に付ける投票の選択肢（2〜4個・各25字以内）。投票型のみ")
 
 
 def x_weight(text: str) -> int:
@@ -150,6 +151,10 @@ def validate(thread: Thread) -> list[str]:
             errors.append(f"投稿{i + 1}が上限超過（{w}/{MAX_WEIGHT}）")
         if "#" in t or "@" in t or "http" in t:
             errors.append(f"投稿{i + 1}にハッシュタグ/メンション/URLが含まれる")
+    if thread.poll is not None:
+        if not 2 <= len(thread.poll) <= 4:
+            errors.append("投票の選択肢は2〜4個")
+        errors += [f"投票の選択肢が25字超: {o}" for o in thread.poll if len(o) > 25]
     return errors
 
 
@@ -186,8 +191,12 @@ def post_thread(thread: Thread, image: Path | None = None) -> list[str]:
         access_token_secret=os.environ["X_ACCESS_SECRET"],
     )
     ids = []
-    media_ids = [upload_media(image)] if image else None
-    first = x.create_tweet(text=thread.hook, media_ids=media_ids)
+    if thread.poll:
+        # 投票と画像は同じ投稿に付けられないため、投票型は画像なし（24時間で締切）
+        first = x.create_tweet(text=thread.hook, poll_options=thread.poll, poll_duration_minutes=1440)
+    else:
+        media_ids = [upload_media(image)] if image else None
+        first = x.create_tweet(text=thread.hook, media_ids=media_ids)
     ids.append(first.data["id"])
     parent = ids[0]
     for reply in thread.replies:
@@ -211,6 +220,7 @@ def main() -> int:
     ap.add_argument("--image-dir", help="1本目に添付する画像フォルダ")
     ap.add_argument("--image-rate", type=float, default=0.5, help="画像を付ける確率（A/B用）")
     ap.add_argument("--retries", type=int, default=3)
+    ap.add_argument("--slot", help="投稿枠（morning/night）。時間帯比較の集計用")
     ap.add_argument("--input", help="生成済みスレッドのJSON（hook/replies/theme/pattern）。指定時はClaude APIを使わない")
     args = ap.parse_args()
 
@@ -218,7 +228,8 @@ def main() -> int:
     if args.input:
         # Claude Code セッション側で書いたスレッドを投稿するモード（APIキー不要）
         data = json.loads(Path(args.input).read_text(encoding="utf-8"))
-        thread = Thread(hook=data["hook"], replies=data["replies"])
+        thread = Thread(hook=data["hook"], replies=data["replies"], poll=data.get("poll"))
+        fmt = data.get("format", "classic")
         theme = data.get("theme", "manual")
         pattern = data.get("pattern", "manual")
         errors = validate(thread)
@@ -226,6 +237,7 @@ def main() -> int:
         import anthropic
 
         client = anthropic.Anthropic()
+        fmt = "classic"
         theme = args.theme or random.choice(THEMES)
         pattern = random.choice(HOOK_PATTERNS)
         for _ in range(args.retries):
@@ -241,7 +253,7 @@ def main() -> int:
     for i, t in enumerate([thread.hook, *thread.replies], 1):
         print(f"--- {i} ({x_weight(t)}/{MAX_WEIGHT}) ---\n{t}\n")
 
-    image = pick_image(args.image_dir, args.image_rate)
+    image = None if thread.poll else pick_image(args.image_dir, args.image_rate)
     print(f"[画像] {image.name if image else 'なし'}")
     ids = post_thread(thread, image) if args.post else []
     log({
@@ -249,6 +261,9 @@ def main() -> int:
         "theme": theme,
         "lang": args.lang,
         "pattern": pattern,
+        "format": fmt,
+        "slot": args.slot,
+        "poll": thread.poll,
         "image": image.name if image else None,
         "posted": args.post,
         "tweet_ids": ids,

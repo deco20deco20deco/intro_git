@@ -23,7 +23,7 @@ def main():
         r = x.get_tweets(ids=ids, tweet_fields=["public_metrics"], user_auth=True)
         m = {str(t.id): t.public_metrics for t in r.data or []}
         base = m.get(ids[0], {}).get("impression_count", 0)
-        print(f"\n[{p['ts']}] {p['theme']}")
+        print(f"\n[{p['ts']}] {p['theme']} | 枠:{p.get('slot') or '-'} | 形式:{p.get('format', 'classic')}")
         print(f"{'本目':>4} {'表示回数':>8} {'1本目比':>8} {'いいね':>6}")
         for i, tid in enumerate(ids, 1):
             imp = m.get(tid, {}).get("impression_count", 0)
