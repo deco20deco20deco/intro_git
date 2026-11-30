@@ -7,5 +7,67 @@
     "Same restaurant. Same time. Table for one, by the window.\n\nAt 8:05 he walked in with a woman in a green dress. Laughing. His hand on her back.\n\nHe saw me at 8:07. I know, because I was watching the clock.",
     "I didn't make a scene. I raised my glass, smiled, and asked the waiter to send them a bottle of their best champagne.\n\nOn the card I wrote:\n\"Happy anniversary. — Your wife.\"\n\nI watched her read it. Then I paid and left.",
     "Turns out she had no idea he was married.\n\nShe's the one who sent me the other 200 screenshots.\n\nSome secrets come out at 2AM.\n\nHis came out at 8:07."
+  ],
+  "scenes": [
+    {
+      "at": 0,
+      "prompt": "dark bedroom at 2am, a smartwatch glowing blue on a nightstand next to a sleeping man, a woman lying awake behind him"
+    },
+    {
+      "at": 3,
+      "prompt": "extreme close-up of a smartwatch on a wooden nightstand in the dark, its screen glowing with a calendar notification, blue light"
+    },
+    {
+      "at": 4,
+      "prompt": "a woman in her thirties sitting up in bed in the dark, her face lit only by a cold blue glow, anxious wide eyes, sleeping man beside her"
+    },
+    {
+      "at": 7,
+      "prompt": "a woman's hands holding a phone in a dark bedroom, quietly photographing a glowing smartwatch on the nightstand"
+    },
+    {
+      "at": 8,
+      "prompt": "morning in a suburban hallway, a man in a suit kissing his wife on the forehead at the front door, she looks away, uneasy"
+    },
+    {
+      "at": 12,
+      "prompt": "a woman alone at a kitchen table at night holding her phone, calm determined expression, warm lamp light, empty chair across from her"
+    },
+    {
+      "at": 14,
+      "prompt": "an upscale restaurant at night, an empty table for one by a large window, candle and wine glass, city lights outside"
+    },
+    {
+      "at": 17,
+      "prompt": "a handsome man in a suit entering a restaurant with a laughing woman in an emerald green dress, his hand on her back, seen from across the room"
+    },
+    {
+      "at": 20,
+      "prompt": "a man in a suit frozen in shock at a restaurant table, staring straight ahead, the woman in a green dress beside him unaware"
+    },
+    {
+      "at": 22,
+      "prompt": "a composed woman at a window table raising a glass of champagne with a calm, knowing smile, candlelight, restaurant at night"
+    },
+    {
+      "at": 24,
+      "prompt": "a small handwritten note card resting against a bottle of champagne in an ice bucket on a restaurant table, candlelight"
+    },
+    {
+      "at": 26,
+      "prompt": "a woman in an emerald green dress reading a small card at a restaurant table, her face turning pale with shock"
+    },
+    {
+      "at": 27,
+      "prompt": "a woman in a long coat walking away down a rainy city street at night, back view, neon reflections on wet pavement"
+    },
+    {
+      "at": 28,
+      "prompt": "a phone face up on a dark table, its screen flooded with incoming message notifications, glowing in the dark"
+    },
+    {
+      "at": 30,
+      "prompt": "an empty dark bedroom at 2am, rumpled sheets, moonlight through blinds, a lone nightstand, eerie stillness"
+    }
   ]
 }
