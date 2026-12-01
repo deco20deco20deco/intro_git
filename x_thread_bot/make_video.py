@@ -161,7 +161,7 @@ def build(args):
         x = {"in": "iw/2-(iw/zoom/2)", "out": "iw/2-(iw/zoom/2)",
              "pan_r": f"(iw-iw/zoom)*on/{frames}", "pan_l": f"(iw-iw/zoom)*(1-on/{frames})"}[mv]
         fade_out = max(seg - 0.25, 0)
-        vf = (f"scale=-2:{H * 2},crop={W * 2}:{H * 2},"
+        vf = (f"scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
               f"zoompan=z='{z}':x='{x}':y='ih/2-(ih/zoom/2)':d={frames}:s={W}x{H}:fps={FPS},"
               f"eq=brightness=-0.10:saturation=0.85:contrast=1.08,"
               f"eq=brightness='0.025*sin(2*PI*t*0.7)':eval=frame,"          # かすかな明滅
