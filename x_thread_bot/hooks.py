@@ -1,180 +1,304 @@
 """
 冒頭の「掴み」（最初の2〜5秒）を作って本編の前に付ける
-作成日: 20261202
+作成日: 20261202 / 改訂: 20261202（直線的なフェードを廃止し、光・ピント・音で止める演出に）
 
+演出の考え方:
+  - 動きはすべてイージング（ゆっくり始まり、すっと止まる）。一定速度のフェードは使わない
+  - 「ピントが合う」「部屋が光る」「心音」「机の上のバイブ」など、現実の知覚に近い変化で目を止める
+  - 文字は単語ごとに浮かび上がる。広告的な煽り文句（Wait for the end 等）は使わず、話そのものの一文で引く
 種類（--kind）:
-  question  : 大きな問いかけの文字＋画面が手前に寄る（パンチイン）＋低い衝撃音
-  cold_open : 結末の一言を先に見せる（最後の場面＋読み上げ）→「12 hours earlier…」で本編へ
-  tease     : 後半の場面を0.3秒ずつフラッシュで見せる＋上昇音＋「Wait for the end…」
-  buzz      : スマホの通知バナーが降りてくる＋バイブ音＋画面の揺れ
-queue の JSON に使う項目: hook_question / climax_line / climax_scene(場面番号) / notification {app, text}
-使い方:
-  python hooks.py queue/xxx.json --kind buzz --scene-dir <場面画像> --main <本編mp4> --out out.mp4 \
-      --model kokoro.onnx --voices voices.bin [--main-seconds 6]
+  question  : 暗闇からピントが合ってくる場面＋心音2拍＋問いの文が単語ごとに浮かぶ
+  cold_open : 結末の場面に手書き風カード（“本文” ＋ — 署名）が置かれる＋ささやきで読み上げ → 暗転して「Twelve hours earlier」
+  tease     : 後半の場面が心音に合わせて一瞬ずつ見える（暖色の光漏れ）＋話の核心に触れる一文（tease_line）
+  buzz      : 暗い部屋 → 通知で画面が点灯し部屋がふわっと明るくなる＋机の上のバイブ音＋通知バナーが降りてくる
+JSON で使う項目: hook_question / climax_line / climax_scene / climax_card{message, signature} / tease_line / notification{app, text}
 """
-import argparse, json, subprocess, tempfile
+import argparse, json, math, subprocess, tempfile
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
-W, H, FPS = 1080, 1920, 30
-BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-run = lambda c: subprocess.run(c, check=True)
-
-
-def cover(img_path, zoom=1.0):
-    im = Image.open(img_path).convert("RGB")
-    s = max(W / im.width, H / im.height) * zoom
-    im = im.resize((int(im.width * s), int(im.height * s)), Image.LANCZOS)
-    x, y = (im.width - W) // 2, (im.height - H) // 2
-    return im.crop((x, y, x + W, y + H))
+W, H, FPS, SR = 1080, 1920, 30, 48000
+SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+SERIF_I = "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf"
+SERIF_BI = "/usr/share/fonts/truetype/liberation/LiberationSerif-BoldItalic.ttf"
+run = lambda c: subprocess.run([str(x) for x in c], check=True)
+EMOJI = __import__("re").compile("[\U0001F000-\U0001FAFF☀-➿️‍]")
 
 
-def text_png(path, text, size=96, color=(255, 255, 255), box=None, y=None):
-    """縁取り付きの大きな中央テキスト（透明PNG）"""
-    im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    f = ImageFont.truetype(BOLD, size)
-    text = text.replace(" AM", "\u00a0AM").replace(" PM", "\u00a0PM")   # 「2 AM」を改行で分けない
-    words, lines, cur = text.split(" "), [], ""
-    for w in words:
-        t = (cur + " " + w).strip()
-        if d.textlength(t, font=f) > W - 140 and cur:
-            lines.append(cur); cur = w
-        else:
-            cur = t
-    lines.append(cur)
-    lh = int(size * 1.2); y0 = (y if y is not None else H // 2) - lh * len(lines) // 2
-    if box:
-        d.rounded_rectangle((60, y0 - 40, W - 60, y0 + lh * len(lines) + 30), radius=36, fill=box)
-    for i, ln in enumerate(lines):
-        d.text((W / 2, y0 + i * lh + lh / 2), ln, font=f, fill=color, anchor="mm", stroke_width=8, stroke_fill=(0, 0, 0))
-    im.save(path)
+# ---------- イージング ----------
+def ease_out(x): x = min(max(x, 0), 1); return 1 - (1 - x) ** 3
+def ease_in_out(x): x = min(max(x, 0), 1); return x * x * (3 - 2 * x)
+def ease_back(x, s=1.4):
+    x = min(max(x, 0), 1); x -= 1
+    return x * x * ((s + 1) * x + s) + 1
 
 
-EMOJI = __import__("re").compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200d]")
+# ---------- 画像 ----------
+def cover(path, scale=1.18):
+    im = Image.open(path).convert("RGB")
+    s = max(W / im.width, H / im.height) * scale
+    return im.resize((int(im.width * s), int(im.height * s)), Image.LANCZOS)
 
 
-def notif_png(path, app, text):
-    """iPhone風の通知バナー（汎用デザイン）。絵文字はフォントに無いので除く"""
+def view(big, zoom, cx=0.5, cy=0.5):
+    """大きめの画像から、zoom(1.0=全体)で切り出して W×H に"""
+    w, h = big.width / zoom, big.height / zoom
+    w, h = min(w, big.width), min(h, big.height)
+    sc = min(w / W, h / H); w, h = W * sc, H * sc
+    x = (big.width - w) * cx; y = (big.height - h) * cy
+    return big.crop((int(x), int(y), int(x + w), int(y + h))).resize((W, H), Image.BILINEAR)
+
+
+def grade(im, bright=1.0, blur=0.0, warm=0.0):
+    if blur > 0.3:
+        im = im.filter(ImageFilter.GaussianBlur(blur))
+    im = ImageEnhance.Brightness(im).enhance(bright)
+    if warm > 0:
+        global LEAK
+        if LEAK is None:   # 右上からにじむ柔らかい暖色の光（硬い境目が出ないよう大きくぼかす）
+            g = Image.radial_gradient("L").resize((W * 2, H * 2)).point(lambda v: 255 - v)
+            LEAK = g.crop((W // 2, 0, W // 2 + W, H)).filter(ImageFilter.GaussianBlur(80))
+        leak = Image.new("RGB", (W, H), (255, 160, 80))
+        im = Image.composite(leak, im, LEAK.point(lambda v: int(v * warm)))
+    return im
+
+
+def vignette():
+    v = Image.radial_gradient("L").resize((W, H)).point(lambda p: int(min(255, p * 1.15)))
+    return v
+
+
+VIG = None
+LEAK = None
+
+
+def finish(im):
+    global VIG
+    if VIG is None:
+        VIG = vignette()
+    black = Image.new("RGB", (W, H), (0, 0, 0))
+    return Image.composite(black, im, VIG.point(lambda p: int(p * 0.55)))
+
+
+# ---------- 文字 ----------
+class Words:
+    """単語ごとに浮かび上がる文字（ソフトな影つき）"""
+    def __init__(self, text, size=86, y_center=None, font=SANS_B, color=(248, 248, 248), maxw=W - 160):
+        self.f = ImageFont.truetype(font, size); self.color = color
+        d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        text = text.replace(" AM", " AM").replace(" PM", " PM")
+        lines, cur = [], []
+        for w in text.split(" "):
+            t = " ".join(cur + [w])
+            if cur and d.textlength(t, font=self.f) > maxw:
+                lines.append(cur); cur = [w]
+            else:
+                cur.append(w)
+        lines.append(cur)
+        lh = int(size * 1.22); y0 = (y_center or H // 2) - lh * len(lines) // 2
+        sp = d.textlength(" ", font=self.f); self.items = []
+        for i, ln in enumerate(lines):
+            lw = sum(d.textlength(w, font=self.f) for w in ln) + sp * (len(ln) - 1); x = (W - lw) / 2
+            for w in ln:
+                self.items.append((x, y0 + i * lh, w)); x += d.textlength(w, font=self.f) + sp
+
+    def draw(self, im, t, start=0.0, stagger=0.09, dur=0.35, rise=14):
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        dl, ds = ImageDraw.Draw(layer), ImageDraw.Draw(sh)
+        for k, (x, y, w) in enumerate(self.items):
+            p = ease_out((t - start - k * stagger) / dur)
+            if p <= 0:
+                continue
+            a = int(255 * p); dy = rise * (1 - p)
+            ds.text((x, y + dy + 4), w, font=self.f, fill=(0, 0, 0, int(a * 0.85)))
+            dl.text((x, y + dy), w, font=self.f, fill=self.color + (a,))
+        base = im.convert("RGBA")
+        base = Image.alpha_composite(base, sh.filter(ImageFilter.GaussianBlur(7)))
+        return Image.alpha_composite(base, layer).convert("RGB")
+
+
+def note_card(message, signature):
+    """クリーム色の手書き風カード：引用符つきの本文（イタリック）＋右寄せの — 署名"""
+    cw, ch = 760, 420
+    card = Image.new("RGBA", (cw, ch), (0, 0, 0, 0)); d = ImageDraw.Draw(card)
+    d.rounded_rectangle((0, 0, cw - 1, ch - 1), radius=18, fill=(244, 236, 220, 255))
+    noise = Image.effect_noise((cw, ch), 18).convert("L").point(lambda v: int(v * 0.10))
+    card.paste((120, 100, 70, 255), (0, 0), noise)
+    d.text((cw / 2, 150), f"“{message}”", font=ImageFont.truetype(SERIF_I, 64), fill=(40, 30, 25), anchor="mm")
+    d.text((cw - 70, 290), f"— {signature}", font=ImageFont.truetype(SERIF_BI, 60), fill=(90, 20, 20), anchor="rm")
+    return card.rotate(-4, expand=True, resample=Image.BICUBIC)
+
+
+def notif_banner(app, text):
     text = EMOJI.sub("", text).replace("  ", " ").strip()
     im = Image.new("RGBA", (W, 300), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle((40, 20, W - 40, 260), radius=48, fill=(245, 245, 247, 236))
+    d.rounded_rectangle((40, 20, W - 40, 260), radius=48, fill=(245, 245, 247, 238))
     d.rounded_rectangle((80, 70, 180, 170), radius=24, fill=(255, 59, 48))
-    d.text((130, 120), "31", font=ImageFont.truetype(BOLD, 52), fill="white", anchor="mm")
-    d.text((210, 78), app.upper(), font=ImageFont.truetype(REG, 34), fill=(110, 110, 115))
-    d.text((W - 90, 78), "now", font=ImageFont.truetype(REG, 34), fill=(110, 110, 115), anchor="ra")
-    d.text((210, 130), text, font=ImageFont.truetype(BOLD, 46), fill=(20, 20, 22))
-    im.save(path)
+    d.text((130, 120), "31" if app.lower() == "calendar" else app[:1].upper(), font=ImageFont.truetype(SANS_B, 52), fill="white", anchor="mm")
+    d.text((210, 78), app.upper(), font=ImageFont.truetype(SANS, 34), fill=(110, 110, 115))
+    d.text((W - 90, 78), "now", font=ImageFont.truetype(SANS, 34), fill=(110, 110, 115), anchor="ra")
+    d.text((210, 130), text, font=ImageFont.truetype(SANS_B, 46), fill=(20, 20, 22))
+    return im
 
 
-def sfx(path, kind, dur):
-    """効果音をffmpegで合成（著作権フリー）"""
-    expr = {
-        "impact": "0.95*sin(2*PI*(70-45*t)*t)*exp(-5*t)+0.25*(random(0)-0.5)*exp(-18*t)",
-        "buzz": "0.55*sin(2*PI*165*t)*(0.6+0.4*sin(2*PI*28*t))*between(mod(t,0.75),0,0.42)",
-        "riser": "0.5*sin(2*PI*(180*t+260*t*t))*(t/%.2f)" % dur,
-        "whoosh": "0.6*(random(0)-0.5)*sin(PI*t/%.2f)" % dur,
-        "ding": "0.45*(sin(2*PI*1318*t)+0.6*sin(2*PI*1760*t))*exp(-7*t)",
-    }[kind]
-    run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"aevalsrc='{expr}':s=48000:d={dur}",
-         "-af", "lowpass=f=6000" if kind != "whoosh" else "bandpass=f=1200:w=900", "-ac", "2", str(path)])
+# ---------- 音（すべて合成） ----------
+def t_axis(d): return np.arange(int(d * SR)) / SR
 
 
-def still_clip(out, img, dur, zoom_from=1.0, zoom_to=1.0, shake=False, flash=False, overlays=(), audio=None):
-    """静止画→動きのある短い映像（パンチイン/揺れ/フラッシュ）＋重ねる画像＋音"""
-    tmp = Path(tempfile.mkdtemp())
-    big = cover(img, 1.0).resize((W * 2, H * 2), Image.LANCZOS); big.save(tmp / "b.png")
+def heartbeat(d, at=(0.0,), vol=0.9):
+    out = np.zeros(int(d * SR))
+    for t0 in at:
+        for off, amp in ((0.0, 1.0), (0.2, 0.7)):         # lub-dub
+            s = int((t0 + off) * SR); n = int(0.35 * SR)
+            if s >= len(out):
+                continue
+            tt = np.arange(min(n, len(out) - s)) / SR
+            out[s:s + len(tt)] += amp * np.sin(2 * np.pi * (58 - 18 * tt) * tt) * np.exp(-14 * tt) * (1 - np.exp(-400 * tt))
+    return out * vol
+
+
+def vibration(d, start=0.0, pulses=2, vol=0.8):
+    """机の上で震えるスマホ：低いうなり＋表面のビリつき"""
+    out = np.zeros(int(d * SR)); rng = np.random.default_rng(1)
+    for k in range(pulses):
+        s = int((start + k * 0.62) * SR); n = int(0.4 * SR)
+        if s >= len(out):
+            break
+        tt = np.arange(min(n, len(out) - s)) / SR
+        env = np.minimum(1, tt / 0.02) * np.minimum(1, (0.4 - tt) / 0.04)
+        motor = np.sin(2 * np.pi * 150 * tt) + 0.5 * np.sin(2 * np.pi * 300 * tt) + 0.25 * np.sign(np.sin(2 * np.pi * 150 * tt))
+        rattle = rng.standard_normal(len(tt)) * (0.5 + 0.5 * np.sin(2 * np.pi * 150 * tt)) * 0.35
+        out[s:s + len(tt)] += (motor * 0.5 + rattle) * env
+    return out * vol
+
+
+def air(d, start, length, vol=0.35, bright=False):
+    """やわらかい空気音（ホワイトノイズを丸めたもの）"""
+    out = np.zeros(int(d * SR)); s = int(start * SR); n = min(int(length * SR), len(out) - s)
+    if n <= 0:
+        return out
+    x = np.random.default_rng(2).standard_normal(n)
+    k = 6 if bright else 40
+    x = np.convolve(x, np.ones(k) / k, mode="same")
+    env = np.sin(np.pi * np.arange(n) / n) ** 2
+    out[s:s + n] = x * env * vol * (3 if not bright else 1.5)
+    return out
+
+
+def drone(d, vol=0.12):
+    t = t_axis(d)
+    return (np.sin(2 * np.pi * 55 * t) + 0.7 * np.sin(2 * np.pi * 58.3 * t)) * vol * np.minimum(1, t / 0.6)
+
+
+def write_audio(path, sig, extra=None):
+    sig = sig / max(1.0, np.abs(sig).max() / 0.9)
+    st = np.stack([sig, sig], axis=1).astype(np.float32)
+    sf.write(path, st, SR)
+
+
+# ---------- フレーム描画 → mp4 ----------
+def render(frames_fn, dur, audio_path, out):
     n = int(dur * FPS)
-    z = f"if(lt(on,8),{zoom_from}+({zoom_to}-{zoom_from})*on/8,{zoom_to})"
-    vf = f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={n}:s={W}x{H}:fps={FPS},eq=brightness=-0.12"
-    if shake:
-        vf += f",scale={W + 60}:{H + 60},crop={W}:{H}:'30+18*sin(t*70)*between(mod(t,0.75),0,0.42)':'30+14*cos(t*61)*between(mod(t,0.75),0,0.42)'"
-    if flash:
-        vf += ",fade=t=in:st=0:d=0.12:color=white"
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(tmp / "b.png")]
-    fc, last = f"[0:v]{vf}[v0]", "v0"
-    for i, (png, x, y, t0, t1, slide) in enumerate(overlays, start=1):
-        cmd += ["-loop", "1", "-i", str(png)]
-        ypos = f"'if(lt(t-{t0},0.25),{y}-300+300*(t-{t0})/0.25,{y})'" if slide else str(y)
-        fc += f";[{last}][{i}:v]overlay={x}:{ypos}:enable='between(t,{t0},{t1})'[v{i}]"; last = f"v{i}"
-    if audio:
-        cmd += ["-i", str(audio)]; amap = ["-map", f"{len(overlays) + 1}:a"]
-    else:
-        cmd += ["-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo"]; amap = ["-map", f"{len(overlays) + 1}:a"]
-    cmd += ["-filter_complex", fc, "-map", f"[{last}]", *amap, "-t", f"{dur}", "-r", str(FPS),
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-ar", "48000", "-ac", "2", str(out)]
-    run(cmd)
+    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
+                          "-i", "-", "-i", str(audio_path), "-map", "0:v", "-map", "1:a", "-t", f"{dur}",
+                          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                          "-c:a", "aac", "-ar", str(SR), "-ac", "2", str(out)], stdin=subprocess.PIPE)
+    for i in range(n):
+        p.stdin.write(frames_fn(i / FPS).tobytes())
+    p.stdin.close(); p.wait()
 
 
-def mix(out, parts, dur):
-    """[(wavパス, 開始秒, 音量)] を dur 秒に重ねる"""
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo:d={dur}"]
-    fc = []
-    for i, (p, st, vol) in enumerate(parts, start=1):
-        cmd += ["-i", str(p)]; fc.append(f"[{i}:a]volume={vol},adelay={int(st * 1000)}|{int(st * 1000)}[a{i}]")
-    fc.append("[0:a]" + "".join(f"[a{i}]" for i in range(1, len(parts) + 1)) + f"amix=inputs={len(parts) + 1}:normalize=0:duration=first[o]")
-    run(cmd + ["-filter_complex", ";".join(fc), "-map", "[o]", "-t", f"{dur}", str(out)])
-
-
-def tts(k, text, path, voice="af_nicole", speed=1.05):
-    wav, sr = k.create(text, voice=voice, speed=speed, lang="en-us")
-    sf.write(path, wav, sr)
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(path), "-af", "aecho=0.85:0.6:28|55:0.16|0.09,volume=1.8",
-         "-ar", "48000", "-ac", "2", str(path).replace(".wav", "_48.wav")])
-    return Path(str(path).replace(".wav", "_48.wav")), len(wav) / sr
+def tts(model, voices, text, path):
+    from kokoro_onnx import Kokoro
+    k = Kokoro(str(model), str(voices))
+    wav, sr = k.create(text, voice="af_nicole", speed=0.95, lang="en-us")
+    wav = np.interp(np.arange(0, len(wav), sr / SR), np.arange(len(wav)), wav)   # 48kHz に
+    return wav, len(wav) / SR
 
 
 def build_intro(kind, data, scene_dir, model, voices, out):
     tmp = Path(tempfile.mkdtemp())
     scenes = sorted(Path(scene_dir).glob("scene_*.jpg"))
-    clips = []
+
     if kind == "question":
-        sfx(tmp / "imp.wav", "impact", 1.6); mix(tmp / "a.wav", [(tmp / "imp.wav", 0, 1.0)], 2.6)
-        text_png(tmp / "q.png", data["hook_question"], size=100, y=H // 2 - 120)
-        still_clip(tmp / "c0.mp4", scenes[0], 2.6, 1.35, 1.0, flash=True, overlays=[(tmp / "q.png", 0, 0, 0, 2.6, False)], audio=tmp / "a.wav")
-        clips.append(tmp / "c0.mp4")
-    elif kind == "cold_open":
-        from kokoro_onnx import Kokoro
-        k = Kokoro(str(model), str(voices))
-        v, d = tts(k, data["climax_line"], tmp / "cl.wav", speed=0.95)
-        dur = d + 1.0
-        sfx(tmp / "imp.wav", "impact", 1.6); mix(tmp / "a.wav", [(tmp / "imp.wav", 0, 0.9), (v, 0.35, 1.0)], dur)
-        text_png(tmp / "c.png", data["climax_line"], size=84, y=H // 2 + 380)
-        still_clip(tmp / "c0.mp4", scenes[data["climax_scene"]], dur, 1.3, 1.05, flash=True, overlays=[(tmp / "c.png", 0, 0, 0.3, dur, False)], audio=tmp / "a.wav")
-        sfx(tmp / "wh.wav", "whoosh", 1.0); mix(tmp / "b.wav", [(tmp / "wh.wav", 0, 0.8)], 1.1)
-        text_png(tmp / "e.png", "12 hours earlier…", size=76, color=(230, 230, 230))
-        blk = tmp / "black.png"; Image.new("RGB", (W, H), (5, 5, 8)).save(blk)
-        still_clip(tmp / "c1.mp4", blk, 1.1, overlays=[(tmp / "e.png", 0, 0, 0.1, 1.1, False)], audio=tmp / "b.wav")
-        clips += [tmp / "c0.mp4", tmp / "c1.mp4"]
-    elif kind == "tease":
-        picks = [scenes[i] for i in (7, 9, 11, 8) if i < len(scenes)]
-        if len(picks) < 3:                      # 場面が少ない台本型は、背景以外を順に使う
-            picks = (scenes[1:] or scenes)[:4]
-        sfx(tmp / "r.wav", "riser", 1.6); mix(tmp / "a.wav", [(tmp / "r.wav", 0, 0.8)], 1.6)
-        text_png(tmp / "w.png", "Wait for the end…", size=88, y=H - 520)
-        for i, p in enumerate(picks):
-            still_clip(tmp / f"t{i}.mp4", p, 0.4, 1.15, 1.0, flash=True, overlays=[(tmp / "w.png", 0, 0, 0, 0.4, False)])
-            clips.append(tmp / f"t{i}.mp4")
-        # 音は連結後に重ねるため、最初のクリップだけ音付きにはしない（下で差し替え）
-        (tmp / "tease_audio.wav").write_bytes((tmp / "a.wav").read_bytes())
-    elif kind == "buzz":
-        n = data["notification"]
-        notif_png(tmp / "n.png", n["app"], n["text"])
-        sfx(tmp / "bz.wav", "buzz", 1.5); sfx(tmp / "dg.wav", "ding", 0.8)
-        mix(tmp / "a.wav", [(tmp / "bz.wav", 0, 1.0), (tmp / "dg.wav", 0.15, 0.7)], 2.4)
-        still_clip(tmp / "c0.mp4", scenes[1] if len(scenes) > 1 else scenes[0], 2.4, 1.0, 1.0, shake=True,
-                   overlays=[(tmp / "n.png", 0, 260, 0.15, 2.4, True)], audio=tmp / "a.wav")
-        clips.append(tmp / "c0.mp4")
-    (tmp / "l.txt").write_text("".join(f"file '{c}'\n" for c in clips))
-    run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(tmp / "l.txt"), "-c", "copy", str(out)])
+        big = cover(scenes[0]); words = Words(data["hook_question"], 92, int(H * 0.44)); dur = 3.0
+        def f(t):
+            p = ease_out(t / 1.1)
+            im = grade(view(big, 1.18 - 0.10 * p), bright=0.25 + 0.55 * p, blur=26 * (1 - p))
+            return words.draw(finish(im), t, start=0.55)
+        sig = heartbeat(dur, at=(0.05, 1.05), vol=1.0) + drone(dur) * 0.6
+        write_audio(tmp / "a.wav", sig); render(f, dur, tmp / "a.wav", out); return
+
+    if kind == "cold_open":
+        big = cover(scenes[data["climax_scene"]])
+        cc = data.get("climax_card")
+        card = note_card(cc["message"], cc["signature"]) if cc else None
+        line = Words(data["climax_line"], 74, int(H * 0.70), font=SERIF_BI) if not cc else None
+        voice, vd = tts(model, voices, data["climax_line"], tmp / "v.wav")
+        d1 = max(3.2, vd + 1.4)
+        later = Words("Twelve hours earlier", 58, H // 2, font=SERIF_I, color=(225, 220, 210)); d2 = 1.6
+        dur = d1 + d2
+        def f(t):
+            if t < d1:
+                p = ease_out(t / 1.2)
+                im = grade(view(big, 1.22 - 0.12 * ease_in_out(t / d1)), bright=0.35 + 0.45 * p, blur=18 * (1 - p))
+                im = finish(im)
+                if card is not None:
+                    q = ease_back((t - 0.35) / 0.7, 1.1)
+                    if q > 0:
+                        c = card.resize((max(1, int(card.width * (0.9 + 0.1 * q))), max(1, int(card.height * (0.9 + 0.1 * q)))))
+                        a = c.split()[3].point(lambda v: int(v * min(1, q)))
+                        y = int(H * 0.62 + 60 * (1 - q))
+                        im.paste(c, ((W - c.width) // 2, y), a)
+                elif line:
+                    im = line.draw(im, t, start=0.4)
+                return im
+            u = t - d1
+            dark = Image.new("RGB", (W, H), (6, 6, 9))
+            return later.draw(dark, u, start=0.15, stagger=0.12, dur=0.5, rise=6)
+        sig = heartbeat(dur, at=(0.05,), vol=0.9) + drone(dur) * 0.5 + air(dur, d1 - 0.25, 0.9, 0.35)
+        sv = np.zeros_like(sig); s = int(0.45 * SR); sv[s:s + len(voice)] = voice[:len(sv) - s] * 1.6
+        write_audio(tmp / "a.wav", sig + sv); render(f, dur, tmp / "a.wav", out); return
+
     if kind == "tease":
-        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(out), "-i", str(tmp / "tease_audio.wav"), "-map", "0:v", "-map", "1:a",
-             "-c:v", "copy", "-c:a", "aac", "-ar", "48000", "-ac", "2", "-shortest", str(out) + ".m.mp4"])
-        Path(str(out) + ".m.mp4").replace(out)
+        idx = [i for i in (7, 9, 11, 8) if i < len(scenes)]
+        picks = [cover(scenes[i]) for i in idx] if len(idx) >= 3 else [cover(s) for s in (scenes[1:] or scenes)[:4]]
+        line = Words(data.get("tease_line") or data["hook_question"], 78, int(H * 0.70), font=SERIF_BI)
+        beat = 0.55; dur = beat * len(picks) + 1.4
+        def f(t):
+            k = min(int(t / beat), len(picks) - 1); u = (t - k * beat) / beat
+            last = t >= beat * len(picks)
+            if last:
+                k, u = len(picks) - 1, 1.0
+            pulse = math.exp(-((u * beat) / 0.12) ** 2) if not last else 0      # 心音の瞬間に光る
+            im = grade(view(picks[k], 1.12 - 0.06 * ease_out(u)), bright=0.38 + 0.35 * pulse, blur=6 * (1 - ease_out(u * 2)), warm=0.45 * pulse)
+            im = finish(im)
+            return line.draw(im, t, start=beat * (len(picks) - 1) + 0.2)
+        sig = heartbeat(dur, at=tuple(beat * i for i in range(len(picks))), vol=1.0) + drone(dur) * 0.6
+        write_audio(tmp / "a.wav", sig); render(f, dur, tmp / "a.wav", out); return
+
+    if kind == "buzz":
+        n = data["notification"]; big = cover(scenes[1] if len(scenes) > 1 else scenes[0]); ban = notif_banner(n["app"], n["text"])
+        dur = 2.8; t_on = 0.45
+        glow = Image.radial_gradient("L").resize((W, H)).point(lambda v: 255 - v)
+        def f(t):
+            on = ease_out((t - t_on) / 0.5) if t >= t_on else 0
+            im = view(big, 1.10 - 0.04 * ease_in_out(t / dur), cx=0.5, cy=0.55)
+            im = grade(im, bright=0.16 + 0.42 * on)                          # 画面の光で部屋が明るくなる
+            light = Image.new("RGB", (W, H), (150, 190, 255))
+            im = Image.composite(light, im, glow.point(lambda v: int(v * 0.22 * on)))
+            im = finish(im)
+            q = ease_back((t - t_on - 0.05) / 0.55)
+            if q > 0:
+                y = int(-280 + (300 + 280) * q)
+                im.paste(ban, (0, y), ban)
+            return im
+        sig = vibration(dur, start=t_on, pulses=2, vol=0.9) + drone(dur) * 0.35 + air(dur, t_on, 0.25, 0.25, bright=True)
+        write_audio(tmp / "a.wav", sig); render(f, dur, tmp / "a.wav", out); return
 
 
 def main():
@@ -187,7 +311,7 @@ def main():
     tmp = Path(tempfile.mkdtemp())
     build_intro(a.kind, data, a.scene_dir, a.model, a.voices, tmp / "intro.mp4")
     main_in = ["-i", a.main] if not a.main_seconds else ["-t", str(a.main_seconds), "-i", a.main]
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp / "intro.mp4"), *main_in, "-filter_complex",
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp / "intro.mp4", *main_in, "-filter_complex",
          "[0:v]fps=30,setsar=1[v0];[1:v]fps=30,scale=1080:1920,setsar=1[v1];[0:a]aresample=48000[a0];[1:a]aresample=48000[a1];"
          "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]", "-map", "[v]", "-map", "[a]",
          "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-maxrate", "8M", "-bufsize", "16M", "-pix_fmt", "yuv420p",
