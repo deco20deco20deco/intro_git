@@ -219,6 +219,9 @@ def tts(model, voices, text, path, speed=0.92):
     k = Kokoro(str(model), str(voices))
     wav, sr = k.create(normalize(text), voice="af_nicole", speed=speed, lang="en-us")
     wav = np.interp(np.arange(0, len(wav), sr / SR), np.arange(len(wav)), wav)   # 48kHz に
+    idx = np.where(np.abs(wav) > 0.02)[0]                                          # 前後の無音を詰める
+    if len(idx):
+        wav = wav[max(0, idx[0] - 480): idx[-1] + 2400]
     x = np.append(wav[0], wav[1:] - 0.82 * wav[:-1])                              # 高域を持ち上げて息っぽく
     env = np.convolve(np.abs(wav), np.ones(960) / 960, mode="same")
     breath = np.random.default_rng(3).standard_normal(len(x))
@@ -240,13 +243,13 @@ def build_intro(kind, data, scene_dir, model, voices, out):
 
     if kind == "question":
         big = cover(scenes[0]); words = Words(data["hook_question"], 92, int(H * 0.44))
-        voice, vd = tts(model, voices, data["hook_question"], tmp / "v.wav"); dur = max(3.0, 0.6 + vd + 0.5)
+        voice, vd = tts(model, voices, data["hook_question"], tmp / "v.wav", speed=1.0); dur = max(2.2, 0.35 + vd + 0.2)
         def f(t):
             p = ease_out(t / 1.1)
             im = grade(view(big, 1.18 - 0.10 * p), bright=0.25 + 0.55 * p, blur=26 * (1 - p))
-            return words.draw(finish(im), t, start=0.55)
+            return words.draw(finish(im), t, start=0.3, stagger=0.07)
         sig = heartbeat(dur, at=(0.05,), vol=1.0) + drone(dur) * 0.6
-        write_audio(tmp / "a.wav", place(sig, voice, 0.6)); render(f, dur, tmp / "a.wav", out); return
+        write_audio(tmp / "a.wav", place(sig, voice, 0.35)); render(f, dur, tmp / "a.wav", out); return
 
     if kind == "cold_open":
         big = cover(scenes[data["climax_scene"]])
@@ -255,7 +258,7 @@ def build_intro(kind, data, scene_dir, model, voices, out):
         line = Words(data["climax_line"], 74, int(H * 0.70), font=SERIF_BI) if not cc else None
         voice, vd = tts(model, voices, data["climax_line"], tmp / "v.wav")
         d1 = max(3.2, vd + 1.4)
-        later = Words("Twelve hours earlier", 58, H // 2, font=SERIF_I, color=(225, 220, 210)); d2 = 1.6
+        later = Words("Twelve hours earlier", 58, H // 2, font=SERIF_I, color=(225, 220, 210)); d2 = 1.1
         dur = d1 + d2
         def f(t):
             if t < d1:
@@ -283,9 +286,9 @@ def build_intro(kind, data, scene_dir, model, voices, out):
         idx = [i for i in (7, 9, 11, 8) if i < len(scenes)]
         picks = [cover(scenes[i]) for i in idx] if len(idx) >= 3 else [cover(s) for s in (scenes[1:] or scenes)[:4]]
         line = Words(data.get("tease_line") or data["hook_question"], 78, int(H * 0.70), font=SERIF_BI)
-        beat = 0.55; t_line = beat * (len(picks) - 1) + 0.2
+        beat = 0.42; t_line = beat * (len(picks) - 1) + 0.15
         voice, vd = tts(model, voices, data.get("tease_line") or data["hook_question"], tmp / "v.wav")
-        dur = max(beat * len(picks) + 1.4, t_line + vd + 0.5)
+        dur = max(beat * len(picks) + 0.8, t_line + vd + 0.2)
         def f(t):
             k = min(int(t / beat), len(picks) - 1); u = (t - k * beat) / beat
             last = t >= beat * len(picks)
@@ -300,9 +303,12 @@ def build_intro(kind, data, scene_dir, model, voices, out):
 
     if kind == "buzz":
         n = data["notification"]; big = cover(scenes[1] if len(scenes) > 1 else scenes[0]); ban = notif_banner(n["app"], n["text"])
-        t_on = 0.45
-        voice, vd = tts(model, voices, EMOJI.sub("", n["text"]), tmp / "v.wav", speed=0.9)
-        dur = max(2.8, t_on + 0.75 + vd + 0.4)
+        t_on = 0.25
+        import re as _re
+        wtxt = n.get("whisper") or _re.split(r"[\d,.:;!?]", EMOJI.sub("", n["text"]))[0].strip() or n["text"]   # 通知の頭だけを短くささやく
+        voice, vd = tts(model, voices, wtxt, tmp / "v.wav", speed=1.02)
+        t_v = t_on + 0.45
+        dur = max(2.0, t_v + vd + 0.15)
         glow = Image.radial_gradient("L").resize((W, H)).point(lambda v: 255 - v)
         def f(t):
             on = ease_out((t - t_on) / 0.5) if t >= t_on else 0
@@ -317,7 +323,7 @@ def build_intro(kind, data, scene_dir, model, voices, out):
                 im.paste(ban, (0, y), ban)
             return im
         sig = vibration(dur, start=t_on, pulses=2, vol=0.9) + drone(dur) * 0.35 + air(dur, t_on, 0.25, 0.25, bright=True)
-        write_audio(tmp / "a.wav", place(sig, voice, t_on + 0.75, 1.3)); render(f, dur, tmp / "a.wav", out); return
+        write_audio(tmp / "a.wav", place(sig, voice, t_v, 1.3)); render(f, dur, tmp / "a.wav", out); return
 
 
 SIGNATURE = "Some secrets come out at 2AM."
