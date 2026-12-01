@@ -213,12 +213,25 @@ def render(frames_fn, dur, audio_path, out):
     p.stdin.close(); p.wait()
 
 
-def tts(model, voices, text, path):
+def tts(model, voices, text, path, speed=0.92):
+    """ブランドの声：耳元のささやき（高域の息っぽさを足し、低域を削り、声の後ろに息のノイズを薄く敷く）"""
     from kokoro_onnx import Kokoro
     k = Kokoro(str(model), str(voices))
-    wav, sr = k.create(normalize(text), voice="af_nicole", speed=0.95, lang="en-us")
+    wav, sr = k.create(normalize(text), voice="af_nicole", speed=speed, lang="en-us")
     wav = np.interp(np.arange(0, len(wav), sr / SR), np.arange(len(wav)), wav)   # 48kHz に
-    return wav, len(wav) / SR
+    x = np.append(wav[0], wav[1:] - 0.82 * wav[:-1])                              # 高域を持ち上げて息っぽく
+    env = np.convolve(np.abs(wav), np.ones(960) / 960, mode="same")
+    breath = np.random.default_rng(3).standard_normal(len(x))
+    breath = np.append(breath[0], breath[1:] - 0.95 * breath[:-1]) * env * 0.55   # 声に沿った息のノイズ
+    y = (x * 0.9 + breath) * 1.1
+    return y, len(y) / SR
+
+
+def place(sig, voice, start, vol=1.5):
+    out = sig.copy(); s = int(start * SR); n = min(len(voice), len(out) - s)
+    if n > 0:
+        out[s:s + n] += voice[:n] * vol
+    return out
 
 
 def build_intro(kind, data, scene_dir, model, voices, out):
@@ -226,13 +239,14 @@ def build_intro(kind, data, scene_dir, model, voices, out):
     scenes = sorted(Path(scene_dir).glob("scene_*.jpg"))
 
     if kind == "question":
-        big = cover(scenes[0]); words = Words(data["hook_question"], 92, int(H * 0.44)); dur = 3.0
+        big = cover(scenes[0]); words = Words(data["hook_question"], 92, int(H * 0.44))
+        voice, vd = tts(model, voices, data["hook_question"], tmp / "v.wav"); dur = max(3.0, 0.6 + vd + 0.5)
         def f(t):
             p = ease_out(t / 1.1)
             im = grade(view(big, 1.18 - 0.10 * p), bright=0.25 + 0.55 * p, blur=26 * (1 - p))
             return words.draw(finish(im), t, start=0.55)
-        sig = heartbeat(dur, at=(0.05, 1.05), vol=1.0) + drone(dur) * 0.6
-        write_audio(tmp / "a.wav", sig); render(f, dur, tmp / "a.wav", out); return
+        sig = heartbeat(dur, at=(0.05,), vol=1.0) + drone(dur) * 0.6
+        write_audio(tmp / "a.wav", place(sig, voice, 0.6)); render(f, dur, tmp / "a.wav", out); return
 
     if kind == "cold_open":
         big = cover(scenes[data["climax_scene"]])
@@ -269,7 +283,9 @@ def build_intro(kind, data, scene_dir, model, voices, out):
         idx = [i for i in (7, 9, 11, 8) if i < len(scenes)]
         picks = [cover(scenes[i]) for i in idx] if len(idx) >= 3 else [cover(s) for s in (scenes[1:] or scenes)[:4]]
         line = Words(data.get("tease_line") or data["hook_question"], 78, int(H * 0.70), font=SERIF_BI)
-        beat = 0.55; dur = beat * len(picks) + 1.4
+        beat = 0.55; t_line = beat * (len(picks) - 1) + 0.2
+        voice, vd = tts(model, voices, data.get("tease_line") or data["hook_question"], tmp / "v.wav")
+        dur = max(beat * len(picks) + 1.4, t_line + vd + 0.5)
         def f(t):
             k = min(int(t / beat), len(picks) - 1); u = (t - k * beat) / beat
             last = t >= beat * len(picks)
@@ -280,11 +296,13 @@ def build_intro(kind, data, scene_dir, model, voices, out):
             im = finish(im)
             return line.draw(im, t, start=beat * (len(picks) - 1) + 0.2)
         sig = heartbeat(dur, at=tuple(beat * i for i in range(len(picks))), vol=1.0) + drone(dur) * 0.6
-        write_audio(tmp / "a.wav", sig); render(f, dur, tmp / "a.wav", out); return
+        write_audio(tmp / "a.wav", place(sig, voice, t_line)); render(f, dur, tmp / "a.wav", out); return
 
     if kind == "buzz":
         n = data["notification"]; big = cover(scenes[1] if len(scenes) > 1 else scenes[0]); ban = notif_banner(n["app"], n["text"])
-        dur = 2.8; t_on = 0.45
+        t_on = 0.45
+        voice, vd = tts(model, voices, EMOJI.sub("", n["text"]), tmp / "v.wav", speed=0.9)
+        dur = max(2.8, t_on + 0.75 + vd + 0.4)
         glow = Image.radial_gradient("L").resize((W, H)).point(lambda v: 255 - v)
         def f(t):
             on = ease_out((t - t_on) / 0.5) if t >= t_on else 0
@@ -299,7 +317,25 @@ def build_intro(kind, data, scene_dir, model, voices, out):
                 im.paste(ban, (0, y), ban)
             return im
         sig = vibration(dur, start=t_on, pulses=2, vol=0.9) + drone(dur) * 0.35 + air(dur, t_on, 0.25, 0.25, bright=True)
-        write_audio(tmp / "a.wav", sig); render(f, dur, tmp / "a.wav", out); return
+        write_audio(tmp / "a.wav", place(sig, voice, t_on + 0.75, 1.3)); render(f, dur, tmp / "a.wav", out); return
+
+
+SIGNATURE = "Some secrets come out at 2AM."
+
+
+def build_outro(model, voices, out, handle="@confessat2am"):
+    """毎回同じ締め：暗闇に署名の一文が浮かび、ささやきで読む（ブランドの音のロゴ）"""
+    tmp = Path(tempfile.mkdtemp())
+    voice, vd = tts(model, voices, SIGNATURE, tmp / "v.wav", speed=0.88)
+    dur = max(3.0, 0.5 + vd + 1.0)
+    line = Words(SIGNATURE, 64, H // 2 - 30, font=SERIF_I, color=(232, 226, 214))
+    tag = Words(handle, 38, H // 2 + 90, font=SANS, color=(150, 150, 155))
+    def f(t):
+        im = Image.new("RGB", (W, H), (5, 5, 8))
+        im = line.draw(im, t, start=0.35, stagger=0.1, dur=0.6, rise=6)
+        return tag.draw(im, t, start=0.35 + vd, stagger=0, dur=0.6, rise=0)
+    sig = drone(dur) * 0.35 + heartbeat(dur, at=(0.1,), vol=0.5)
+    write_audio(tmp / "a.wav", place(sig, voice, 0.5)); render(f, dur, tmp / "a.wav", out)
 
 
 def main():
@@ -307,14 +343,19 @@ def main():
     ap.add_argument("input"); ap.add_argument("--kind", required=True, choices=["question", "cold_open", "tease", "buzz"])
     ap.add_argument("--scene-dir", required=True); ap.add_argument("--main", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--model"); ap.add_argument("--voices"); ap.add_argument("--main-seconds", type=float, default=0)
+    ap.add_argument("--no-outro", action="store_true")
     a = ap.parse_args()
     data = json.loads(Path(a.input).read_text(encoding="utf-8"))
     tmp = Path(tempfile.mkdtemp())
     build_intro(a.kind, data, a.scene_dir, a.model, a.voices, tmp / "intro.mp4")
     main_in = ["-i", a.main] if not a.main_seconds else ["-t", str(a.main_seconds), "-i", a.main]
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp / "intro.mp4", *main_in, "-filter_complex",
-         "[0:v]fps=30,setsar=1[v0];[1:v]fps=30,scale=1080:1920,setsar=1[v1];[0:a]aresample=48000[a0];[1:a]aresample=48000[a1];"
-         "[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]", "-map", "[v]", "-map", "[a]",
+    parts = [["-i", tmp / "intro.mp4"], main_in]
+    if not a.no_outro:
+        build_outro(a.model, a.voices, tmp / "outro.mp4"); parts.append(["-i", tmp / "outro.mp4"])
+    n = len(parts)
+    fc = "".join(f"[{i}:v]fps=30,scale=1080:1920,setsar=1[v{i}];[{i}:a]aresample=48000[a{i}];" for i in range(n))
+    fc += "".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[v][a]"
+    run(["ffmpeg", "-y", "-loglevel", "error", *[x for p_ in parts for x in p_], "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
          "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-maxrate", "8M", "-bufsize", "16M", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", a.out])
     print("done", a.out)
