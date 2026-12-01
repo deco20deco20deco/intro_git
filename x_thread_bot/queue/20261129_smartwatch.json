@@ -81,5 +81,15 @@
     "message": "Happy anniversary.",
     "signature": "Your wife"
   },
-  "tease_line": "He still doesn't know what I wrote on that card."
+  "tease_line": "He still doesn't know what I wrote on that card.",
+  "motion": [
+    {
+      "scene": 1,
+      "prompt": "the smartwatch screen suddenly lights up brighter on the nightstand, the sleeping man's fingers twitch slightly, the glow flickers on the wood, slow camera push-in, quiet tense night"
+    },
+    {
+      "scene": 7,
+      "prompt": "the woman in the green dress laughs and leans into the man, his hand rests on her back as they walk slowly into the restaurant, subtle slow camera push-in"
+    }
+  ]
 }

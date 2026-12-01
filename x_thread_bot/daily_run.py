@@ -79,6 +79,8 @@ def run(path: str, post: bool, kind_override=None, hook_override=None):
     model, voices = ensure_models()
     scene_dir = CACHE / "scenes" / slug
     sh(sys.executable, BASE / "gen_scenes.py", q, "--outdir", scene_dir)
+    if kind == "scene":
+        subprocess.run([sys.executable, str(BASE / "gen_motion.py"), str(q), "--scene-dir", str(scene_dir)])   # 失敗しても静止画で続行
     main_mp4, final = CACHE / f"{slug}_main.mp4", BASE / "videos" / f"{slug}.mp4"
     final.parent.mkdir(exist_ok=True)
     if kind == "scene":

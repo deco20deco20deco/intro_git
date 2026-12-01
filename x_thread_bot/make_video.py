@@ -168,8 +168,21 @@ def build(args):
               f"vignette=PI/4.2,noise=alls=6:allf=t,"
               f"fade=t=in:st=0:d=0.25,fade=t=out:st={fade_out:.2f}:d=0.25")
         out = tmp / f"bg{i:02d}.mp4"
-        run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", img, "-vf", vf, "-frames:v", str(frames),
-             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(out)])
+        motion = Path(img).with_suffix(".mp4")
+        if motion.exists():
+            # 動く映像がある場面：長さが足りなければ少しゆっくり再生（最大1.5倍）、それでも足りなければ最後の絵で止める
+            mdur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(motion)],
+                                        capture_output=True, text=True).stdout.strip() or 5)
+            slow = min(1.5, max(1.0, seg / mdur))
+            mvf = (f"setpts={slow:.3f}*PTS,fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+                   f"tpad=stop_mode=clone:stop_duration={max(0, seg - mdur * slow) + 0.1:.2f},"
+                   f"eq=brightness=-0.08:saturation=0.85:contrast=1.08,vignette=PI/4.2,noise=alls=6:allf=t,"
+                   f"fade=t=in:st=0:d=0.25,fade=t=out:st={fade_out:.2f}:d=0.25")
+            run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(motion), "-vf", mvf, "-frames:v", str(frames), "-an",
+                 "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(out)])
+        else:
+            run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", img, "-vf", vf, "-frames:v", str(frames),
+                 "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(out)])
         clips.append(out)
     (tmp / "list.txt").write_text("".join(f"file '{c}'\n" for c in clips))
     run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(tmp / "list.txt"), "-c", "copy", str(tmp / "bg.mp4")])
