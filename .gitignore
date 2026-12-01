@@ -1,3 +1,4 @@
 .x_tokens.env
 __pycache__/
 *.pyc
+x_thread_bot/videos/
