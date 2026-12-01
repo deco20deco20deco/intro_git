@@ -69,5 +69,12 @@
       "at": 30,
       "prompt": "an empty dark bedroom at 2am, rumpled sheets, moonlight through blinds, a lone nightstand, eerie stillness"
     }
-  ]
+  ],
+  "hook_question": "Would you check his smartwatch at 2 AM?",
+  "climax_line": "Happy anniversary. Your wife.",
+  "climax_scene": 10,
+  "notification": {
+    "app": "Calendar",
+    "text": "Anniversary dinner 🍷 8pm Fri"
+  }
 }
