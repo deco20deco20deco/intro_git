@@ -49,7 +49,7 @@ def main():
     ap.add_argument("input")
     ap.add_argument("--post", action="store_true")
     ap.add_argument("--platforms", nargs="*", default=["tiktok", "youtube"])
-    ap.add_argument("--user", default="confess_at_2am", help="Upload-Post 側のプロフィール名")
+    ap.add_argument("--user", default="default", help="Upload-Post 側のプロフィール名")
     a = ap.parse_args()
 
     q = Path(a.input); slug = q.stem
