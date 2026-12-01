@@ -164,7 +164,7 @@ def build(args):
               f"zoompan=z='{z}':x='{x}':y='ih/2-(ih/zoom/2)':d={frames}:s={W}x{H}:fps={FPS},"
               f"eq=brightness=-0.10:saturation=0.85:contrast=1.08,"
               f"eq=brightness='0.025*sin(2*PI*t*0.7)':eval=frame,"          # かすかな明滅
-              f"vignette=PI/4.2,noise=alls=10:allf=t,"
+              f"vignette=PI/4.2,noise=alls=6:allf=t,"
               f"fade=t=in:st=0:d=0.25,fade=t=out:st={fade_out:.2f}:d=0.25")
         out = tmp / f"bg{i:02d}.mp4"
         run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", img, "-vf", vf, "-frames:v", str(frames),
@@ -176,7 +176,7 @@ def build(args):
     # 5. 合成
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp / "bg.mp4"), "-i", str(tmp / "mix.wav"),
          "-vf", f"ass={tmp / 'subs.ass'}", "-t", dur,
-         "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p",
+         "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-maxrate", "8M", "-bufsize", "16M", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", args.out])
     print(f"done: {args.out} ({total:.1f}s, {len(sents)} sentences, {len(cuts)} scenes)")
 
