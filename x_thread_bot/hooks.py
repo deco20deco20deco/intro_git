@@ -17,6 +17,7 @@ import argparse, json, math, subprocess, tempfile
 from pathlib import Path
 
 import numpy as np
+from tts_text import normalize
 import soundfile as sf
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
@@ -215,7 +216,7 @@ def render(frames_fn, dur, audio_path, out):
 def tts(model, voices, text, path):
     from kokoro_onnx import Kokoro
     k = Kokoro(str(model), str(voices))
-    wav, sr = k.create(text, voice="af_nicole", speed=0.95, lang="en-us")
+    wav, sr = k.create(normalize(text), voice="af_nicole", speed=0.95, lang="en-us")
     wav = np.interp(np.arange(0, len(wav), sr / SR), np.arange(len(wav)), wav)   # 48kHz に
     return wav, len(wav) / SR
 

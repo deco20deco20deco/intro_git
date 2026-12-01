@@ -15,6 +15,7 @@ import argparse, json, subprocess, tempfile
 from pathlib import Path
 
 import numpy as np
+from tts_text import normalize
 import soundfile as sf
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -93,7 +94,7 @@ def main():
     audio, starts = [np.zeros(int(lead * SR), np.float32)], []
     for direction, text in data["lines"]:
         slow = direction in ("quiet", "voice shaking", "breathe", "look straight at him", "whisper")
-        wav, _ = k.create(text, voice=a.voice, speed=a.speed * (0.9 if slow else 1.0), lang="en-us")
+        wav, _ = k.create(normalize(text), voice=a.voice, speed=a.speed * (0.9 if slow else 1.0), lang="en-us")
         wav = wav.astype(np.float32)
         pause = 0.85 if direction else 0.5
         if direction == "breathe":

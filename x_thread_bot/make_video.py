@@ -19,6 +19,7 @@ import argparse, json, random, re, subprocess, tempfile
 from pathlib import Path
 
 import numpy as np
+from tts_text import normalize
 import soundfile as sf
 
 W, H, FPS = 1080, 1920, 30
@@ -91,7 +92,7 @@ def build(args):
     audio, events, starts, t = [np.zeros(int(lead * SR), dtype=np.float32)], [], [], lead
     for s, pend in sents:
         speed, gap = prosody(s, pend)
-        wav, sr = k.create(s, voice=args.voice, speed=speed * args.speed, lang="en-us")
+        wav, sr = k.create(normalize(s), voice=args.voice, speed=speed * args.speed, lang="en-us")
         wav = wav.astype(np.float32)
         dur = len(wav) / SR
         starts.append(t)
