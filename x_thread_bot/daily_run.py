@@ -1,0 +1,115 @@
+"""
+毎日の縦型動画を1本作ってYouTubeショートへ投稿する（自動実行用）
+作成日: 20261202
+
+ローテーション（N = これまでの自動投稿の本数）:
+  型   : N が偶数 → scene（場面画像型） / 奇数 → script（台本スクロール型）
+  掴み : HOOKS[(N // 2) % 4]  … 型ごとに4種類の掴みを順番に回す
+入力（Claude が毎回書く）:
+  scene  : queue/YYYYMMDD_<slug>.json        hook / replies / scenes / hook_question / climax_line / climax_scene / notification / video_title
+  script : scripts_queue/YYYYMMDD_<slug>.json title / lines / scenes(先頭=背景) / hook_question / climax_line / climax_scene / notification / video_title
+手順: 音声モデル準備 → 場面画像 → 本編 → 掴みを先頭に付ける → Upload-Post で投稿（AI生成の表示つき） → videos_log.jsonl に記録
+使い方:
+  python daily_run.py next                     # 次に作る型と掴みを表示（Claude が台本を書く前に確認）
+  python daily_run.py run <json> [--post]      # 生成（--post で投稿）
+"""
+import argparse, json, os, subprocess, sys, urllib.request
+from datetime import datetime
+from pathlib import Path
+
+BASE = Path(__file__).parent
+CACHE = Path(os.environ.get("VIDEO_CACHE", "/tmp/confess_cache"))
+LOG = BASE / "videos_log.jsonl"
+HOOKS = ["question", "cold_open", "tease", "buzz"]
+MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+CF_ACCOUNT_DEFAULT = "40f393deafb7b6f502ba98f1c2047fcb"   # 秘密情報ではない（認証はプロキシが付与）
+UPLOAD_URL = "https://api.upload-post.com/api/upload"
+DESC_TAIL = "\n\nA new late-night confession every day. All stories are fiction.\n#shorts #storytime #confession #relationships"
+
+
+def posted_count() -> int:
+    if not LOG.exists():
+        return 0
+    return sum(1 for l in LOG.read_text(encoding="utf-8").splitlines()
+               if l.strip() and json.loads(l).get("auto") and json.loads(l).get("posted"))
+
+
+def plan(n: int) -> tuple[str, str]:
+    return ("scene" if n % 2 == 0 else "script"), HOOKS[(n // 2) % 4]
+
+
+def ensure_models():
+    CACHE.mkdir(parents=True, exist_ok=True)
+    for name, url in (("kokoro.onnx", "kokoro-v1.0.int8.onnx"), ("voices.bin", "voices-v1.0.bin")):
+        f = CACHE / name
+        if not f.exists():
+            print("download", url); urllib.request.urlretrieve(MODEL_URL + url, f)
+    return CACHE / "kokoro.onnx", CACHE / "voices.bin"
+
+
+def sh(*cmd):
+    subprocess.run([str(c) for c in cmd], check=True)
+
+
+def upload(video: Path, title: str, desc: str) -> dict:
+    cmd = ["curl", "-sS", "-m", "900", "-X", "POST", UPLOAD_URL, "-H", "Authorization: Apikey proxy-injected",
+           "-F", f"video=@{video}", "--form-string", "user=default", "--form-string", "platform[]=youtube",
+           "--form-string", f"title={title}", "--form-string", f"youtube_description={desc}",
+           "--form-string", "privacyStatus=public", "--form-string", "containsSyntheticMedia=true",
+           "--form-string", "selfDeclaredMadeForKids=false"]
+    for t in ("storytime", "confession", "relationships", "shorts"):
+        cmd += ["--form-string", f"tags[]={t}"]
+    out = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        return json.loads(out.stdout)
+    except json.JSONDecodeError:
+        return {"raw": out.stdout[:500], "stderr": out.stderr[:500]}
+
+
+def run(path: str, post: bool, kind_override=None, hook_override=None):
+    os.environ.setdefault("CLOUDFLARE_ACCOUNT_ID", CF_ACCOUNT_DEFAULT)
+    n = posted_count(); kind, hook = plan(n)
+    kind, hook = kind_override or kind, hook_override or hook   # テスト用の上書き
+    q = Path(path); data = json.loads(q.read_text(encoding="utf-8")); slug = q.stem
+    need = ["scenes", "hook_question", "climax_line", "climax_scene", "notification", "video_title"]
+    missing = [k for k in need if k not in data]
+    if missing:
+        sys.exit(f"JSON に不足: {missing}")
+    model, voices = ensure_models()
+    scene_dir = CACHE / "scenes" / slug
+    sh(sys.executable, BASE / "gen_scenes.py", q, "--outdir", scene_dir)
+    main_mp4, final = CACHE / f"{slug}_main.mp4", BASE / "videos" / f"{slug}.mp4"
+    final.parent.mkdir(exist_ok=True)
+    if kind == "scene":
+        sh(sys.executable, BASE / "make_video.py", q, "--out", main_mp4, "--model", model, "--voices", voices, "--scene-dir", scene_dir)
+    else:
+        sh(sys.executable, BASE / "make_script_video.py", q, "--out", main_mp4, "--model", model, "--voices", voices,
+           "--bg", scene_dir / "scene_00.jpg")
+    sh(sys.executable, BASE / "hooks.py", q, "--kind", hook, "--scene-dir", scene_dir, "--main", main_mp4,
+       "--out", final, "--model", model, "--voices", voices)
+    title = data["video_title"][:95]
+    desc = data.get("description", data["video_title"]) + DESC_TAIL
+    res = upload(final, title, desc) if post else {"dry_run": True}
+    yt = (res.get("results") or {}).get("youtube") or {}
+    rec = {"ts": datetime.now().strftime("%Y%m%d%H%M%S"), "slug": slug, "type": kind, "hook": hook, "n": n,
+           "title": title, "auto": True, "posted": bool(post and yt.get("success")),
+           "youtube_url": yt.get("url"), "request_id": res.get("request_id"), "error": None if yt.get("success") or not post else res}
+    with LOG.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    print(json.dumps(rec, ensure_ascii=False, indent=1))
+    if rec["posted"]:
+        final.unlink(missing_ok=True); main_mp4.unlink(missing_ok=True)   # 容量節約（元データはJSONから再生成できる）
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("next")
+    r = sub.add_parser("run"); r.add_argument("input"); r.add_argument("--post", action="store_true")
+    r.add_argument("--type", choices=["scene", "script"]); r.add_argument("--hook", choices=HOOKS)
+    a = ap.parse_args()
+    if a.cmd == "next":
+        n = posted_count(); k, h = plan(n)
+        print(json.dumps({"n": n, "type": k, "hook": h, "dir": "queue" if k == "scene" else "scripts_queue"}))
+    else:
+        run(a.input, a.post, a.type, a.hook)

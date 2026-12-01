@@ -152,6 +152,8 @@ def build_intro(kind, data, scene_dir, model, voices, out):
         clips += [tmp / "c0.mp4", tmp / "c1.mp4"]
     elif kind == "tease":
         picks = [scenes[i] for i in (7, 9, 11, 8) if i < len(scenes)]
+        if len(picks) < 3:                      # 場面が少ない台本型は、背景以外を順に使う
+            picks = (scenes[1:] or scenes)[:4]
         sfx(tmp / "r.wav", "riser", 1.6); mix(tmp / "a.wav", [(tmp / "r.wav", 0, 0.8)], 1.6)
         text_png(tmp / "w.png", "Wait for the end…", size=88, y=H - 520)
         for i, p in enumerate(picks):
