@@ -3,8 +3,8 @@
 作成日: 20261202
 
 ローテーション（N = これまでの自動投稿の本数）:
-  型   : N が偶数 → scene（場面画像型） / 奇数 → script（台本スクロール型）
-  掴み : HOOKS[(N // 2) % 4]  … 型ごとに4種類の掴みを順番に回す
+  型   : scene（場面画像型）のみ（台本スクロール型は 20261202 に停止。--type script で手動実行は可）
+  掴み : HOOKS[N % 4]  … 4種類の掴みを毎日順番に回す
 入力（Claude が毎回書く）:
   scene  : queue/YYYYMMDD_<slug>.json        hook / replies / scenes / hook_question / climax_line / climax_scene / notification / video_title
   script : scripts_queue/YYYYMMDD_<slug>.json title / lines / scenes(先頭=背景) / hook_question / climax_line / climax_scene / notification / video_title
@@ -35,7 +35,8 @@ def posted_count() -> int:
 
 
 def plan(n: int) -> tuple[str, str]:
-    return ("scene" if n % 2 == 0 else "script"), HOOKS[(n // 2) % 4]
+    # 20261202: 台本スクロール型はやめて場面画像型のみ（ユーザー判断）。掴みは毎日順番に回す
+    return "scene", HOOKS[n % 4]
 
 
 def ensure_models():
