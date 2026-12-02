@@ -72,6 +72,14 @@ def run(path: str, post: bool, kind_override=None, hook_override=None):
     n = posted_count(); kind, hook = plan(n)
     kind, hook = kind_override or kind, hook_override or hook   # テスト用の上書き
     q = Path(path); data = json.loads(q.read_text(encoding="utf-8")); slug = q.stem
+    from safe_words import sanitize
+    data, replaced, blocked = sanitize(data)
+    if blocked:
+        sys.exit(f"NGワードのため投稿中止（台本を書き直してください）: {blocked}")
+    safe_q = CACHE / "safe" / q.name; safe_q.parent.mkdir(parents=True, exist_ok=True)
+    safe_q.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("NGワード言い換え:", replaced or "なし", "/ 要確認:", data["_safe_words"]["warn"] or "なし")
+    q = safe_q                                                                      # 以降は言い換え後の台本で作る
     need = ["scenes", "hook_question", "climax_line", "climax_scene", "notification", "video_title"]
     missing = [k for k in need if k not in data]
     if missing:
@@ -95,7 +103,7 @@ def run(path: str, post: bool, kind_override=None, hook_override=None):
     res = upload(final, title, desc) if post else {"dry_run": True}
     yt = (res.get("results") or {}).get("youtube") or {}
     rec = {"ts": datetime.now().strftime("%Y%m%d%H%M%S"), "slug": slug, "type": kind, "hook": hook, "n": n,
-           "title": title, "auto": True, "posted": bool(post and yt.get("success")),
+           "title": title, "safe_words": data["_safe_words"], "auto": True, "posted": bool(post and yt.get("success")),
            "youtube_url": yt.get("url"), "request_id": res.get("request_id"), "error": None if yt.get("success") or not post else res}
     with LOG.open("a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
