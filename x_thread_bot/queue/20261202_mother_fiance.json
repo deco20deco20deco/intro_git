@@ -1,0 +1,102 @@
+{
+  "theme": "Fiancé and my mother meeting in secret at night (twist: they were protecting me from a family secret)",
+  "pattern": "冒頭いきなり修羅場",
+  "format": "scene",
+  "hook": "At 1:47 AM my fiancé's phone lit up on the kitchen counter.\n\nIt was a text from my mother.\n\n\"She can't find out. Not yet. Same place Thursday.\"\n\nWe were getting married in nine days.",
+  "replies": [
+    "I didn't say anything. I just watched.\n\nOn Thursday he said he was working late. My mom said she had book club. She hasn't read a book in ten years.\n\nI followed her car to a diner off the highway. He was already in the back booth. She sat down and grabbed his hand.",
+    "I stood in the parking lot in the rain and watched my mother cry into my fiancé's shoulder.\n\nHe slid a small box across the table. She opened it and covered her mouth.\n\nI drove home and took off my engagement ring. I didn't sleep.",
+    "At 6 AM he came home and found me at the table with the ring next to a packed bag.\n\nHe didn't argue. He just put the small box in front of me.\n\nInside was an old photo of my mom, twenty years younger, holding a baby. Holding me. And a man I had never seen.",
+    "My mother had been looking for my real father for a year.\n\nShe asked my fiancé to help because she was too scared to do it alone. They found him in a nursing home two hours away.\n\nThursday was the day he said yes. He wants to walk me down the aisle.\n\nI put the ring back on. Then I called my mom."
+  ],
+  "hook_question": "What would you do if you saw your mom holding your fiancé's hand in a diner booth?",
+  "climax_line": "He wants to walk me down the aisle.",
+  "tease_line": "I took off my ring because of a box I hadn't opened yet.",
+  "notification": {
+    "app": "Messages",
+    "text": "Mom: She can't find out. Not yet."
+  },
+  "video_title": "My mom texted my fiancé at 1:47 AM: \"She can't find out.\" #shorts",
+  "description": "Nine days before my wedding, I found out my mother and my fiancé were meeting in secret.",
+  "scenes": [
+    {
+      "at": 0,
+      "prompt": "dark modern kitchen at 2am, a smartphone lying on a marble counter, its screen glowing with a message notification, screen content blurred and unreadable, a woman in pajamas standing in the doorway staring at it"
+    },
+    {
+      "at": 2,
+      "prompt": "extreme close-up of a woman in her late twenties, face lit only by a phone screen in the dark kitchen, wide anxious eyes, engagement ring on her hand"
+    },
+    {
+      "at": 5,
+      "prompt": "a white wedding dress hanging on a closet door in a dim bedroom at night, a woman sitting on the bed looking at it, moonlight"
+    },
+    {
+      "at": 8,
+      "prompt": "a man in his early thirties in a dark coat leaving a house at dusk, glancing back nervously, a woman watching him from behind a curtain"
+    },
+    {
+      "at": 11,
+      "prompt": "view through a rainy car windshield at night, following the red tail lights of a sedan off a highway toward a glowing roadside diner sign, sign text unreadable"
+    },
+    {
+      "at": 12,
+      "prompt": "inside a retro American diner at night, a man sitting alone in the back booth with coffee, looking toward the door, warm neon light"
+    },
+    {
+      "at": 13,
+      "prompt": "a woman in her fifties sitting down in a diner booth and grabbing the hand of a younger man across the table, both serious, seen through a rain streaked window"
+    },
+    {
+      "at": 14,
+      "prompt": "a young woman standing alone in a diner parking lot in heavy rain at night, soaked, staring at the lit window, neon reflections on wet asphalt"
+    },
+    {
+      "at": 15,
+      "prompt": "close-up of a man's hand sliding a small worn leather box across a diner table toward an older woman's hands"
+    },
+    {
+      "at": 17,
+      "prompt": "a woman sitting on the edge of a bed in the dark, slowly pulling off her engagement ring, tears on her face"
+    },
+    {
+      "at": 19,
+      "prompt": "early morning grey light in a kitchen, a woman sitting at the table, an engagement ring on the table next to a packed travel bag, a man standing in the doorway"
+    },
+    {
+      "at": 21,
+      "prompt": "a man gently placing a small worn leather box on a kitchen table in front of a woman, morning light, quiet tension"
+    },
+    {
+      "at": 22,
+      "prompt": "close-up of an old faded photograph held in a woman's trembling fingers, seen from the back side, yellowed edges, the image itself not visible"
+    },
+    {
+      "at": 27,
+      "prompt": "an elderly man with white hair sitting by a window in a nursing home room, holding an old photograph, soft afternoon light, emotional"
+    },
+    {
+      "at": 30,
+      "prompt": "a woman sliding an engagement ring back onto her finger and lifting a phone to her ear, morning light through the window, tears and a small smile"
+    }
+  ],
+  "climax_scene": 13,
+  "motion": [
+    {
+      "scene": 0,
+      "prompt": "the phone screen lights up on the counter, the woman in the doorway freezes and slowly steps closer, slow push-in"
+    },
+    {
+      "scene": 6,
+      "prompt": "the older woman sits down and grabs the younger man's hand across the table, he squeezes back, rain runs down the window"
+    },
+    {
+      "scene": 7,
+      "prompt": "rain pours on the young woman standing still in the parking lot, neon flickers, her shoulders shake slightly"
+    },
+    {
+      "scene": 13,
+      "prompt": "the elderly man looks down at the photograph, his hand trembles, he slowly smiles and wipes his eye"
+    }
+  ]
+}
