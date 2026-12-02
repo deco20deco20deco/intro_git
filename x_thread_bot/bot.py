@@ -106,7 +106,7 @@ SYSTEM_PROMPT = """あなたはX（旧Twitter）で修羅場・恋愛・不倫�
 
 class Thread(BaseModel):
     hook: str = Field(description="1本目。続きを読みたくなるフック")
-    replies: list[str] = Field(description="続きの自リプ。2〜4本", min_length=2, max_length=4)
+    replies: list[str] = Field(default_factory=list, description="続きの自リプ。0〜4本（20261202以降は1本完結＝0本）", max_length=4)
     poll: list[str] | None = Field(default=None, description="1本目に付ける投票の選択肢（2〜4個・各25字以内）。投票型のみ")
 
 
