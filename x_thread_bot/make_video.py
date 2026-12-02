@@ -20,6 +20,7 @@ from pathlib import Path
 
 import numpy as np
 from tts_text import normalize
+from layout import SAFE_L, SAFE_R, TITLE_Y, BOTTOM_UI, SCENE_PROMPT
 import soundfile as sf
 
 W, H, FPS = 1080, 1920, 30
@@ -129,9 +130,9 @@ def build(args):
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "",
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        f"Style: Cap,{FONT},84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,7,4,5,90,90,0,1",
-        f"Style: Hook,{FONT},68,&H0000E5FF,&H0000E5FF,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,6,3,8,80,80,260,1",
-        f"Style: Tag,{FONT},42,&H00D0D0D0,&H00D0D0D0,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,4,2,2,80,80,220,1",
+        f"Style: Cap,{FONT},80,&H00FFFFFF,&H00FFFFFF,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,7,4,5,{SAFE_L},{SAFE_R},0,1",          # 字幕：画面中央
+        f"Style: Hook,{FONT},64,&H0000E5FF,&H0000E5FF,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,6,3,8,{SAFE_L},{SAFE_R},{TITLE_Y - 40},1",  # 見出し：上のUIの直下
+        f"Style: Tag,{FONT},36,&H00D0D0D0,&H00D0D0D0,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,3,2,2,{SAFE_L},{SAFE_R},{int(H * (1 - BOTTOM_UI)) + 30},1",  # タグ：下のUIの上
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
         f"Dialogue: 1,{ass_time(0)},{ass_time(min(starts[1] + 0.8, total))},Hook,,0,0,0,,{{\\fad(300,300)}}{ass_escape(sents[0][0])}",
         f"Dialogue: 1,{ass_time(0)},{ass_time(total)},Tag,,0,0,0,,{ass_escape(args.tag)}",

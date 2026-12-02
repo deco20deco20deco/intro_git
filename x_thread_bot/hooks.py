@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 from tts_text import normalize
+from layout import SAFE_W, SAFE_CX, TITLE_Y, CAPTION_Y, LOWER_Y
 import soundfile as sf
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
@@ -88,7 +89,7 @@ def finish(im):
 # ---------- 文字 ----------
 class Words:
     """単語ごとに浮かび上がる文字（ソフトな影つき）"""
-    def __init__(self, text, size=86, y_center=None, font=SANS_B, color=(248, 248, 248), maxw=W - 160):
+    def __init__(self, text, size=86, y_center=None, font=SANS_B, color=(248, 248, 248), maxw=SAFE_W):
         self.f = ImageFont.truetype(font, size); self.color = color
         d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
         text = text.replace(" AM", " AM").replace(" PM", " PM")
@@ -103,7 +104,7 @@ class Words:
         lh = int(size * 1.22); y0 = (y_center or H // 2) - lh * len(lines) // 2
         sp = d.textlength(" ", font=self.f); self.items = []
         for i, ln in enumerate(lines):
-            lw = sum(d.textlength(w, font=self.f) for w in ln) + sp * (len(ln) - 1); x = (W - lw) / 2
+            lw = sum(d.textlength(w, font=self.f) for w in ln) + sp * (len(ln) - 1); x = SAFE_CX - lw / 2
             for w in ln:
                 self.items.append((x, y0 + i * lh, w)); x += d.textlength(w, font=self.f) + sp
 
@@ -242,7 +243,7 @@ def build_intro(kind, data, scene_dir, model, voices, out):
     scenes = sorted(Path(scene_dir).glob("scene_*.jpg"))
 
     if kind == "question":
-        big = cover(scenes[0]); words = Words(data["hook_question"], 92, int(H * 0.44))
+        big = cover(scenes[0]); words = Words(data["hook_question"], 84, CAPTION_Y)
         voice, vd = tts(model, voices, data["hook_question"], tmp / "v.wav", speed=1.0); dur = max(2.2, 0.35 + vd + 0.2)
         def f(t):
             p = ease_out(t / 1.1)
@@ -255,10 +256,10 @@ def build_intro(kind, data, scene_dir, model, voices, out):
         big = cover(scenes[data["climax_scene"]])
         cc = data.get("climax_card")
         card = note_card(cc["message"], cc["signature"]) if cc else None
-        line = Words(data["climax_line"], 74, int(H * 0.70), font=SERIF_BI) if not cc else None
+        line = Words(data["climax_line"], 72, LOWER_Y, font=SERIF_BI) if not cc else None
         voice, vd = tts(model, voices, data["climax_line"], tmp / "v.wav")
         d1 = max(3.2, vd + 1.4)
-        later = Words("Twelve hours earlier", 58, H // 2, font=SERIF_I, color=(225, 220, 210)); d2 = 1.1
+        later = Words("Twelve hours earlier", 58, CAPTION_Y, font=SERIF_I, color=(225, 220, 210)); d2 = 1.1
         dur = d1 + d2
         def f(t):
             if t < d1:
@@ -270,8 +271,8 @@ def build_intro(kind, data, scene_dir, model, voices, out):
                     if q > 0:
                         c = card.resize((max(1, int(card.width * (0.9 + 0.1 * q))), max(1, int(card.height * (0.9 + 0.1 * q)))))
                         a = c.split()[3].point(lambda v: int(v * min(1, q)))
-                        y = int(H * 0.62 + 60 * (1 - q))
-                        im.paste(c, ((W - c.width) // 2, y), a)
+                        y = int(CAPTION_Y - 40 + 60 * (1 - q))
+                        im.paste(c, (SAFE_CX - c.width // 2, y), a)
                 elif line:
                     im = line.draw(im, t, start=0.4)
                 return im
@@ -285,7 +286,7 @@ def build_intro(kind, data, scene_dir, model, voices, out):
     if kind == "tease":
         idx = [i for i in (7, 9, 11, 8) if i < len(scenes)]
         picks = [cover(scenes[i]) for i in idx] if len(idx) >= 3 else [cover(s) for s in (scenes[1:] or scenes)[:4]]
-        line = Words(data.get("tease_line") or data["hook_question"], 78, int(H * 0.70), font=SERIF_BI)
+        line = Words(data.get("tease_line") or data["hook_question"], 74, LOWER_Y, font=SERIF_BI)
         beat = 0.42; t_line = beat * (len(picks) - 1) + 0.15
         voice, vd = tts(model, voices, data.get("tease_line") or data["hook_question"], tmp / "v.wav")
         dur = max(beat * len(picks) + 0.8, t_line + vd + 0.2)
@@ -334,8 +335,8 @@ def build_outro(model, voices, out, handle="@confessat2am"):
     tmp = Path(tempfile.mkdtemp())
     voice, vd = tts(model, voices, SIGNATURE, tmp / "v.wav", speed=0.88)
     dur = max(3.0, 0.5 + vd + 1.0)
-    line = Words(SIGNATURE, 64, H // 2 - 30, font=SERIF_I, color=(232, 226, 214))
-    tag = Words(handle, 38, H // 2 + 90, font=SANS, color=(150, 150, 155))
+    line = Words(SIGNATURE, 60, CAPTION_Y - 30, font=SERIF_I, color=(232, 226, 214))
+    tag = Words(handle, 38, CAPTION_Y + 80, font=SANS, color=(150, 150, 155))
     def f(t):
         im = Image.new("RGB", (W, H), (5, 5, 8))
         im = line.draw(im, t, start=0.35, stagger=0.1, dur=0.6, rise=6)

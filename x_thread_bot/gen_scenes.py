@@ -10,7 +10,8 @@ import argparse, base64, json, os, sys, time
 from pathlib import Path
 import urllib.request
 
-STYLE = ("cinematic film still, vertical composition with the subject centered, moody low-key lighting, "
+from layout import SCENE_PROMPT
+STYLE = (SCENE_PROMPT + ", cinematic film still, moody low-key lighting, "
          "shallow depth of field, 35mm film grain, muted colors, realistic, no text, no watermark")
 FAL = "https://queue.fal.run/fal-ai/flux/schnell"
 CF_MODEL = "@cf/black-forest-labs/flux-1-schnell"
