@@ -21,7 +21,7 @@
   "scenes": [
     {
       "at": 0,
-      "prompt": "dark bedroom at 2am, a smartphone lighting up on a nightstand with a voicemail notification, screen content blurred and unreadable, a woman lifting her head from the pillow"
+      "prompt": "close-up of a woman in her thirties sitting up in bed at night, her shocked face brightly lit by the glowing smartphone she holds near her ear, warm bedside lamp on, her husband asleep beside her, screen content not visible"
     },
     {
       "at": 4,
@@ -80,7 +80,7 @@
   "motion": [
     {
       "scene": 0,
-      "prompt": "the phone lights up on the nightstand, the woman slowly lifts her head and reaches for it, the husband stays asleep"
+      "prompt": "the woman's eyes widen as she slowly lowers the glowing phone from her ear and turns to look at her sleeping husband, slow push-in"
     },
     {
       "scene": 4,

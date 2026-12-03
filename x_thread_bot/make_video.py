@@ -132,8 +132,7 @@ def build(args):
         f"Style: Hook,{FONT},64,&H0000E5FF,&H0000E5FF,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,6,3,8,{SAFE_L},{SAFE_R},{TITLE_Y - 40},1",  # 見出し：上のUIの直下
         f"Style: Tag,{FONT},36,&H00D0D0D0,&H00D0D0D0,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,3,2,2,{SAFE_L},{SAFE_R},{int(H * (1 - BOTTOM_UI)) + 30},1",  # タグ：下のUIの上
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-        f"Dialogue: 1,{ass_time(0)},{ass_time(min(starts[1] + 0.8, total))},Hook,,0,0,0,,{{\\fad(0,300)}}{ass_escape(data.get("tease_line") or data.get("hook_question") or sents[0][0])}",
-    ]
+    ]                                                   # 20261203: 上の固定見出しは視線を奪うので廃止
     if args.tag:
         ass.append(f"Dialogue: 1,{ass_time(0)},{ass_time(total)},Tag,,0,0,0,,{ass_escape(args.tag)}")
     YEL, WHT = "&H0000E6FF&", "&H00FFFFFF&"
@@ -173,14 +172,16 @@ def build(args):
         frames = int(round(seg * FPS))
         mv = moves[i % len(moves)]
         z = {"in": "1.0+0.12*on/{f}", "out": "1.12-0.12*on/{f}", "pan_r": "1.12", "pan_l": "1.12"}[mv].format(f=frames)
+        if i == 0:
+            mv, z = "in", f"if(lt(on,18),1.30-0.30*on/18,1.0+0.08*(on-18)/{max(frames - 18, 1)})"   # 冒頭：0.6秒で一気に引いてから寄る
         x = {"in": "iw/2-(iw/zoom/2)", "out": "iw/2-(iw/zoom/2)",
              "pan_r": f"(iw-iw/zoom)*on/{frames}", "pan_l": f"(iw-iw/zoom)*(1-on/{frames})"}[mv]
         fade_out = max(seg - 0.25, 0)
         vf = (f"scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
               f"zoompan=z='{z}':x='{x}':y='ih/2-(ih/zoom/2)':d={frames}:s={W}x{H}:fps={FPS},"
-              f"eq=brightness=-0.10:saturation=0.85:contrast=1.08,"
+              f"eq=brightness=0.03:gamma=1.18:saturation=0.9:contrast=1.05,"
               f"eq=brightness='0.025*sin(2*PI*t*0.7)':eval=frame,"          # かすかな明滅
-              f"vignette=PI/4.2,noise=alls=6:allf=t,"
+              f"vignette=PI/6,noise=alls=5:allf=t,"
               + (f"fade=t=in:st=0:d=0.25," if i > 0 else "") + f"fade=t=out:st={fade_out:.2f}:d=0.25")
         out = tmp / f"bg{i:02d}.mp4"
         motion = Path(img).with_suffix(".mp4")
@@ -191,7 +192,8 @@ def build(args):
             slow = min(1.5, max(1.0, seg / mdur))
             mvf = (f"setpts={slow:.3f}*PTS,fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
                    f"tpad=stop_mode=clone:stop_duration={max(0, seg - mdur * slow) + 0.1:.2f},"
-                   f"eq=brightness=-0.08:saturation=0.85:contrast=1.08,vignette=PI/4.2,noise=alls=6:allf=t,"
+                   f"eq=brightness=0.04:gamma=1.18:saturation=0.9:contrast=1.05,vignette=PI/6,noise=alls=5:allf=t,"
+                   + (f"scale=w='{W}*(1+0.18*max(0,1-t/0.6))':h='{H}*(1+0.18*max(0,1-t/0.6))':eval=frame,crop={W}:{H}," if i == 0 else "")   # 冒頭0.6秒で寄りから引く
                    + (f"fade=t=in:st=0:d=0.25," if i > 0 else "") + f"fade=t=out:st={fade_out:.2f}:d=0.25")
             run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(motion), "-vf", mvf, "-frames:v", str(frames), "-an",
                  "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(out)])
@@ -222,8 +224,16 @@ def build(args):
     for i, (x, _) in enumerate(sents):
         if len(x.split()) <= 3 and hb < 3 and i != climax_i:
             cue(starts[i], "heartbeat", 0.6); hb += 1
-    for c0, _img in cuts[1:]:
-        cue(max(0.0, c0 - 0.25), "whoosh", 0.35)
+    # 段落の頭（＝告白の次のページ）でだけページをめくる音（20261203: 場面ごとのシュッは安っぽいので廃止）
+    blk_starts, acc = [], 0
+    for blk in [data["hook"], *data["replies"]]:
+        n_ = len(script_sentences({"hook": blk, "replies": []})); acc += n_; blk_starts.append(acc)
+    for b in blk_starts[:-1]:
+        if b < len(starts):
+            cue(max(0.0, starts[b] - 0.35), "page_turn", 0.55)
+    # 冒頭0.3〜0.8秒に必ず意味のある音を1つ（台本の opener_sfx か、なければ短い衝撃音）
+    if not any(c[0] <= 0.9 for c in cues):
+        cues.append((0.3, data.get("opener_sfx", "impact"), 0.6))
     inputs = ["-i", str(tmp / "voice.wav"), "-stream_loop", "-1", "-i", str(sfx_dir / "tension_drone.mp3")]
     fc = [f"[1:a]atrim=0:{total:.2f},volume='if(between(t,{climax_t - 0.45:.2f},{climax_t + 1.0:.2f}),0.04,0.30)':eval=frame,"
           f"afade=t=in:d=1.0,afade=t=out:st={max(0, total - 1.5):.2f}:d=1.5,aformat=channel_layouts=stereo[bed]"]

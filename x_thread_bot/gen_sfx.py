@@ -23,6 +23,9 @@ LIB = {
     "typing": ("fast typing on a smartphone keyboard, soft taps", 2.0),
     "tension_drone": ("dark low suspense drone, cinematic thriller underscore, seamless", 10.0),
     "sting": ("short dramatic orchestral sting, shocking reveal", 2.0),
+    "page_turn": ("turning a single page of an old paper diary, soft and close, quiet room", 1.0),
+    "pen": ("short scribble of a pen on paper, close", 0.8),
+    "breath_in": ("a woman's sharp nervous inhale, close microphone, quiet room", 0.8),
 }
 
 
