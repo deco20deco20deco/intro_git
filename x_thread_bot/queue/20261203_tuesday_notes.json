@@ -1,0 +1,102 @@
+{
+  "theme": "Anonymous notes about husband's Tuesday nights (twist: he was secretly learning sign language for my deaf father)",
+  "pattern": "違和感の提示",
+  "format": "scene",
+  "hook": "Every Friday for six weeks, there was an envelope tucked under my windshield wiper.\n\nSame handwriting. Same four words.\n\n\"Ask him about Tuesdays.\"\n\nMy husband has worked late every Tuesday since September.",
+  "replies": [
+    "I didn't ask him. I asked his phone instead.\n\nEvery Tuesday at 7 PM, the same address. A brick building across town. Two hours. Then home, smiling, saying the meeting ran long.\n\nOne night I smelled perfume on his jacket. Not mine.",
+    "So on the seventh Tuesday, I drove there myself.\n\nThrough the window I saw him in a small room with a woman in her sixties. She was holding his hands. Moving them. He was laughing.\n\nI walked in ready to end my marriage.",
+    "Everyone in the room went silent. Twelve people. Hands frozen in the air.\n\nIt was a sign language class.\n\nThe woman was the teacher. My husband looked at me, went red, and slowly signed something I hadn't seen since I was a little girl.",
+    "My dad lost his hearing four years ago. He stopped coming to dinner because he couldn't follow us.\n\nMy husband wanted to surprise him at Christmas.\n\nThe envelopes were from my dad. He wanted me to know before then.\n\nThe last one said: Thank you for loving her in my language."
+  ],
+  "hook_question": "Would you follow your husband if an anonymous note told you to?",
+  "climax_line": "Thank you for loving her in my language.",
+  "climax_card": {
+    "message": "Thank you for loving her in my language.",
+    "signature": "Dad"
+  },
+  "tease_line": "The handwriting on the envelopes was one I knew my whole life.",
+  "notification": {
+    "app": "Calendar",
+    "text": "Tuesday 7 PM. Do not be late."
+  },
+  "video_title": "Every Friday a note on my car said: \"Ask him about Tuesdays.\" #shorts",
+  "description": "For six weeks, anonymous notes told me to ask my husband about his Tuesday nights. So I followed him.",
+  "scenes": [
+    {
+      "at": 0,
+      "prompt": "a woman in her thirties in a dark parking lot at night pulling a plain white envelope from under her car's windshield wiper, wet asphalt, streetlight glow, uneasy expression"
+    },
+    {
+      "at": 3,
+      "prompt": "close-up of a woman's hands holding an opened plain envelope and a small folded note in a dim car interior, the handwriting blurred and unreadable, dashboard light"
+    },
+    {
+      "at": 4,
+      "prompt": "a man in his late thirties in a suit leaving a modern apartment at dusk, glancing at his watch, his wife watching him from the kitchen doorway with crossed arms"
+    },
+    {
+      "at": 6,
+      "prompt": "a woman sitting on the edge of a bed in the dark, her face lit by a phone screen showing a map, screen content blurred and unreadable, her husband asleep behind her"
+    },
+    {
+      "at": 8,
+      "prompt": "exterior of an old red brick community building at night, warm light in the ground floor windows, rain, a single parked sedan outside"
+    },
+    {
+      "at": 11,
+      "prompt": "close-up of a woman holding a man's dark wool jacket to her face in a dim hallway, eyes closed, suspicion and hurt on her face"
+    },
+    {
+      "at": 13,
+      "prompt": "a woman driving alone at night in the rain, determined face lit by passing streetlights, both hands tight on the steering wheel"
+    },
+    {
+      "at": 14,
+      "prompt": "view through a rain streaked window into a small warmly lit room, a man in his late thirties laughing while an older woman in her sixties holds and guides his hands"
+    },
+    {
+      "at": 18,
+      "prompt": "a woman in a wet coat pushing open a door into a small warmly lit classroom, angry and shaking, seen from inside the room"
+    },
+    {
+      "at": 19,
+      "prompt": "a group of twelve adults sitting in a circle of chairs in a small community classroom, all frozen mid-gesture with their hands raised, turning to look at the door"
+    },
+    {
+      "at": 24,
+      "prompt": "a man in his late thirties standing in a classroom, blushing, slowly making a gentle hand sign toward the camera, soft warm light"
+    },
+    {
+      "at": 25,
+      "prompt": "an older man in his sixties sitting alone at the end of a long family dinner table, smiling politely but lost while others talk around him, warm lamp light"
+    },
+    {
+      "at": 28,
+      "prompt": "an older man with grey hair sitting at a kitchen table at night carefully writing on a small card with a fountain pen, a stack of plain envelopes beside him, writing not readable"
+    },
+    {
+      "at": 30,
+      "prompt": "a woman in her thirties hugging her father tightly in a warm living room decorated for Christmas, tears in her eyes, her husband smiling in the background"
+    }
+  ],
+  "climax_scene": 12,
+  "motion": [
+    {
+      "scene": 0,
+      "prompt": "the woman slowly pulls the envelope from under the wiper and looks around the empty parking lot nervously, rain falls"
+    },
+    {
+      "scene": 7,
+      "prompt": "the older woman gently moves the man's hands into a shape, he laughs warmly, rain runs down the window"
+    },
+    {
+      "scene": 9,
+      "prompt": "the adults in the circle freeze with their hands in the air and slowly turn their heads toward the door"
+    },
+    {
+      "scene": 13,
+      "prompt": "the father and daughter hold each other tightly, he pats her back, the husband in the background smiles and wipes his eye"
+    }
+  ]
+}

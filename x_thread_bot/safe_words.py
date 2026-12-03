@@ -37,17 +37,17 @@ def _case(src, dst):
 
 def fix_text(s: str, where: str, changes: list, blocked: list, warns: list = None) -> str:
     for pat in WARN if warns is not None else []:
-        for m in re.finditer(rf"\b{pat}\b", s, re.I):
+        for m in re.finditer(rf"\b(?:{pat})\b", s, re.I):
             warns.append(f"{where}: {m.group(0)}")
     for pat in BLOCK:
-        for m in re.finditer(rf"\b{pat}\b", s, re.I):
+        for m in re.finditer(rf"\b(?:{pat})\b", s, re.I):
             blocked.append(f"{where}: {m.group(0)}")
     for pat, rep in REPLACE.items():
         def sub(m):
             new = _case(m.group(0), m.expand(rep))
             changes.append(f"{where}: {m.group(0)} → {new}")
             return new
-        s = re.sub(rf"\b{pat}\b", sub, s, flags=re.I)
+        s = re.sub(rf"\b(?:{pat})\b", sub, s, flags=re.I)
     return s
 
 
