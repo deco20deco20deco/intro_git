@@ -24,7 +24,7 @@ HOOKS = ["none", "buzz", "none", "cold_open"]   # 20261203: 前置きなし（�
 MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 CF_ACCOUNT_DEFAULT = "40f393deafb7b6f502ba98f1c2047fcb"   # 秘密情報ではない（認証はプロキシが付与）
 UPLOAD_URL = "https://api.upload-post.com/api/upload"
-DESC_TAIL = "\n\nA new late-night confession every day. All stories are fiction.\n#shorts #storytime #confession #relationships"
+DESC_TAIL = "\n\nA new late-night confession every day.\n#shorts #storytime #confession #relationships"
 
 
 def posted_count() -> int:

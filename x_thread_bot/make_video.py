@@ -181,7 +181,7 @@ def build(args):
               f"eq=brightness=-0.10:saturation=0.85:contrast=1.08,"
               f"eq=brightness='0.025*sin(2*PI*t*0.7)':eval=frame,"          # かすかな明滅
               f"vignette=PI/4.2,noise=alls=6:allf=t,"
-              (f"fade=t=in:st=0:d=0.25," if i > 0 else "") + f"fade=t=out:st={fade_out:.2f}:d=0.25")
+              + (f"fade=t=in:st=0:d=0.25," if i > 0 else "") + f"fade=t=out:st={fade_out:.2f}:d=0.25")
         out = tmp / f"bg{i:02d}.mp4"
         motion = Path(img).with_suffix(".mp4")
         if motion.exists():
@@ -192,7 +192,7 @@ def build(args):
             mvf = (f"setpts={slow:.3f}*PTS,fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
                    f"tpad=stop_mode=clone:stop_duration={max(0, seg - mdur * slow) + 0.1:.2f},"
                    f"eq=brightness=-0.08:saturation=0.85:contrast=1.08,vignette=PI/4.2,noise=alls=6:allf=t,"
-                   (f"fade=t=in:st=0:d=0.25," if i > 0 else "") + f"fade=t=out:st={fade_out:.2f}:d=0.25")
+                   + (f"fade=t=in:st=0:d=0.25," if i > 0 else "") + f"fade=t=out:st={fade_out:.2f}:d=0.25")
             run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(motion), "-vf", mvf, "-frames:v", str(frames), "-an",
                  "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(out)])
         else:
