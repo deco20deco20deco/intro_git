@@ -349,16 +349,19 @@ def build_outro(model, voices, out, handle="@confessat2am"):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("input"); ap.add_argument("--kind", required=True, choices=["question", "cold_open", "tease", "buzz"])
+    ap.add_argument("input"); ap.add_argument("--kind", required=True, choices=["none", "question", "cold_open", "tease", "buzz"])
     ap.add_argument("--scene-dir", required=True); ap.add_argument("--main", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--model"); ap.add_argument("--voices"); ap.add_argument("--main-seconds", type=float, default=0)
     ap.add_argument("--no-outro", action="store_true")
     a = ap.parse_args()
     data = json.loads(Path(a.input).read_text(encoding="utf-8"))
     tmp = Path(tempfile.mkdtemp())
-    build_intro(a.kind, data, a.scene_dir, a.model, a.voices, tmp / "intro.mp4")
     main_in = ["-i", a.main] if not a.main_seconds else ["-t", str(a.main_seconds), "-i", a.main]
-    parts = [["-i", tmp / "intro.mp4"], main_in]
+    if a.kind == "none":                       # 20261203: 前置きなしで本編の一番強い一文から始める（トレンドの型）
+        parts = [main_in]
+    else:
+        build_intro(a.kind, data, a.scene_dir, a.model, a.voices, tmp / "intro.mp4")
+        parts = [["-i", tmp / "intro.mp4"], main_in]
     if not a.no_outro:
         build_outro(a.model, a.voices, tmp / "outro.mp4"); parts.append(["-i", tmp / "outro.mp4"])
     n = len(parts)

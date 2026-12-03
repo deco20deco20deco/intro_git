@@ -20,7 +20,7 @@ from pathlib import Path
 BASE = Path(__file__).parent
 CACHE = Path(os.environ.get("VIDEO_CACHE", "/tmp/confess_cache"))
 LOG = BASE / "videos_log.jsonl"
-HOOKS = ["question", "cold_open", "tease", "buzz"]
+HOOKS = ["none", "buzz", "none", "cold_open"]   # 20261203: 前置きなし（本編の山場の一文から即開始）を主軸に、通知・結末型と比較
 MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 CF_ACCOUNT_DEFAULT = "40f393deafb7b6f502ba98f1c2047fcb"   # 秘密情報ではない（認証はプロキシが付与）
 UPLOAD_URL = "https://api.upload-post.com/api/upload"

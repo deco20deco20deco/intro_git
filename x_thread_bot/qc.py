@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-ONSET_MAX, HISS_MAX = 0.5, 0.20
+ONSET_MAX, HISS_MAX = 0.5, 0.30   # 効果音は高域を含むため全体ミックスでは0.30（修正前の声は0.41）
 
 
 def measure(video: str, seconds: float = 5.0):

@@ -89,7 +89,7 @@ def build(args):
     tmp = Path(tempfile.mkdtemp())
 
     # 1. 声（文ごとに速さと間を変える）
-    lead = 0.6
+    lead = 0.1                                  # 20261203: 本編も声をすぐ始める（無音の間を作らない）
     audio, events, starts, t = [np.zeros(int(lead * SR), dtype=np.float32)], [], [], lead
     for s, pend in sents:
         speed, gap = prosody(s, pend)
@@ -116,30 +116,43 @@ def build(args):
                 "aecho=0.85:0.6:28|55:0.18|0.10,acompressor=threshold=-22dB:ratio=3:attack=8:release=120,volume=1.6")
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp / "voice_raw.wav"), "-af", voice_fx, "-ar", "48000", str(tmp / "voice.wav")])
     dur = f"{total:.2f}"
-    bed = (f"anoisesrc=color=brown:amplitude=0.05:d={dur}:r=48000[n];"
-           f"sine=f=55:d={dur}:r=48000,volume=0.10,tremolo=f=0.12:d=0.7[a];"
-           f"sine=f=58.3:d={dur}:r=48000,volume=0.07[b];"                           # 半音ずれた低音でうなりを作る
-           f"sine=f=46:d={dur}:r=48000,volume=0.9,apulsator=hz=1.1:amount=1:mode=sine,lowpass=f=120,volume=0.10[hb];"  # ゆっくりした心音風
-           f"[n][a][b][hb]amix=inputs=4:normalize=0,lowpass=f=900,afade=t=in:d=2,afade=t=out:st={total - 1.5:.2f}:d=1.5[bed]")
-    run(["ffmpeg", "-y", "-loglevel", "error", "-filter_complex", bed, "-map", "[bed]", "-ac", "2", str(tmp / "bed.wav")])
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp / "voice.wav"), "-i", str(tmp / "bed.wav"),
-         "-filter_complex", "[0:a]aformat=channel_layouts=stereo[v];[1:a]volume=0.55[b];[v][b]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=11",
-         "-ar", "48000", str(tmp / "mix.wav")])
+    # 山場の文（climax_line を含む文。無ければ climax_scene の開始文）
+    cl = (data.get("climax_line") or "").lower()[:30]
+    climax_i = next((i for i, (x, _) in enumerate(sents) if cl and cl[:20] in x.lower()), None)
+    if climax_i is None and data.get("scenes") and data.get("climax_scene") is not None:
+        climax_i = data["scenes"][min(data["climax_scene"], len(data["scenes"]) - 1)]["at"]
+    climax_t = starts[climax_i] if climax_i is not None and climax_i < len(starts) else total * 0.75
 
     # 3. 字幕（ASS）
     ass = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "",
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        f"Style: Cap,{FONT},80,&H00FFFFFF,&H00FFFFFF,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,7,4,5,{SAFE_L},{SAFE_R},0,1",          # 字幕：画面中央
+        f"Style: Cap,{FONT},84,&H00FFFFFF,&H00FFFFFF,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,8,4,5,{SAFE_L},{SAFE_R},0,1",          # 字幕：画面中央
         f"Style: Hook,{FONT},64,&H0000E5FF,&H0000E5FF,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,6,3,8,{SAFE_L},{SAFE_R},{TITLE_Y - 40},1",  # 見出し：上のUIの直下
         f"Style: Tag,{FONT},36,&H00D0D0D0,&H00D0D0D0,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,3,2,2,{SAFE_L},{SAFE_R},{int(H * (1 - BOTTOM_UI)) + 30},1",  # タグ：下のUIの上
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
         f"Dialogue: 1,{ass_time(0)},{ass_time(min(starts[1] + 0.8, total))},Hook,,0,0,0,,{{\\fad(300,300)}}{ass_escape(sents[0][0])}",
-        f"Dialogue: 1,{ass_time(0)},{ass_time(total)},Tag,,0,0,0,,{ass_escape(args.tag)}",
     ]
-    for s, e, p in events:
-        ass.append(f"Dialogue: 0,{ass_time(s)},{ass_time(e)},Cap,,0,0,0,,{{\\fad(80,60)}}{ass_escape(p)}")
+    if args.tag:
+        ass.append(f"Dialogue: 1,{ass_time(0)},{ass_time(total)},Tag,,0,0,0,,{ass_escape(args.tag)}")
+    YEL, WHT = "&H0000E6FF&", "&H00FFFFFF&"
+    punch = {i for i, (x, _) in enumerate(sents) if len(x.split()) <= 4 or re.search(r"\d", x)}
+    if climax_i is not None:
+        punch.add(climax_i)
+    si = 0
+    for ev_i, (s0, e0, p) in enumerate(events):
+        while si + 1 < len(starts) and s0 >= starts[si + 1] - 1e-6:
+            si += 1
+        words = p.split(); tot = sum(len(w) + 1 for w in words); tt = s0
+        base = YEL if si in punch else WHT
+        for wi, w in enumerate(words):
+            d = (e0 - s0) * (len(w) + 1) / tot
+            line = " ".join(
+                (f"{{\\c{YEL}\\fscx100\\fscy100\\t(0,90,\\fscx118\\fscy118)\\t(90,180,\\fscx108\\fscy108)}}{ass_escape(x)}{{\\c{base}\\fscx100\\fscy100}}"
+                 if k == wi else ass_escape(x)) for k, x in enumerate(words))
+            ass.append(f"Dialogue: 0,{ass_time(tt)},{ass_time(tt + d)},Cap,,0,0,0,,{{\\c{base}}}{line}")
+            tt += d
     (tmp / "subs.ass").write_text("\n".join(ass), encoding="utf-8")
 
     # 4. 背景（場面ごと）
@@ -189,6 +202,42 @@ def build(args):
     (tmp / "list.txt").write_text("".join(f"file '{c}'\n" for c in clips))
     run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(tmp / "list.txt"), "-c", "copy", str(tmp / "bg.mp4")])
 
+    # 4.5 音響（20261203）: 不穏なドローンを敷き、話の要所に効果音。山場の直前で音楽を落として無音→衝撃音
+    sfx_dir = Path(__file__).parent / "sfx"
+    cues = []                                                        # (秒, ファイル名, 音量)
+    def cue(t0, name, vol):
+        if (sfx_dir / f"{name}.mp3").exists() and 0 <= t0 < total and all(abs(t0 - c[0]) > 0.35 for c in cues):
+            cues.append((t0, name, vol))
+    cue(max(0.0, climax_t - 3.0), "riser", 0.55)
+    cue(climax_t, "impact", 0.9)
+    kw = [(r"\b(buzz\w*|vibrat\w*)", "phone_buzz", 0.7), (r"\b(text\w*|message\w*|voicemail|notification|phone)\b", "ding", 0.5),
+          (r"\b(door|walked in)\b", "door", 0.5), (r"\b(dropped|shatter\w*|broke)\b", "glass", 0.6),
+          (r"\b(photo|picture|screenshot)\w*", "shutter", 0.6), (r"\btyp(ed|ing)\b", "typing", 0.4), (r"\brain\b", "rain", 0.35)]
+    used = {}
+    for i, (x, _) in enumerate(sents):
+        for pat, name, vol in kw:
+            if re.search(pat, x, re.I) and used.get(name, 0) < 2:
+                cue(starts[i] + 0.05, name, vol); used[name] = used.get(name, 0) + 1; break
+    hb = 0
+    for i, (x, _) in enumerate(sents):
+        if len(x.split()) <= 3 and hb < 3 and i != climax_i:
+            cue(starts[i], "heartbeat", 0.6); hb += 1
+    for c0, _img in cuts[1:]:
+        cue(max(0.0, c0 - 0.25), "whoosh", 0.35)
+    inputs = ["-i", str(tmp / "voice.wav"), "-stream_loop", "-1", "-i", str(sfx_dir / "tension_drone.mp3")]
+    fc = [f"[1:a]atrim=0:{total:.2f},volume='if(between(t,{climax_t - 0.45:.2f},{climax_t + 1.0:.2f}),0.04,0.30)':eval=frame,"
+          f"afade=t=in:d=1.0,afade=t=out:st={max(0, total - 1.5):.2f}:d=1.5,aformat=channel_layouts=stereo[bed]"]
+    mix_in = ["[0:a]aformat=channel_layouts=stereo[v]"]
+    labels = ["[v]", "[bed]"]
+    for j, (t0, name, vol) in enumerate(cues):
+        inputs += ["-i", str(sfx_dir / f"{name}.mp3")]
+        ms = int(t0 * 1000)
+        fc.append(f"[{j + 2}:a]volume={vol},aformat=channel_layouts=stereo,adelay={ms}|{ms}[s{j}]"); labels.append(f"[s{j}]")
+    fc = mix_in + fc + ["".join(labels) + f"amix=inputs={len(labels)}:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[out]"]
+    run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(fc), "-map", "[out]", "-t", dur,
+         "-ar", "48000", str(tmp / "mix.wav")])
+    print("sfx cues:", [(round(t0, 1), n) for t0, n, _ in sorted(cues)])
+
     # 5. 合成
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp / "bg.mp4"), "-i", str(tmp / "mix.wav"),
          "-vf", f"ass={tmp / 'subs.ass'}", "-t", dur,
@@ -206,6 +255,6 @@ if __name__ == "__main__":
     ap.add_argument("--voice", default="af_nicole")
     ap.add_argument("--speed", type=float, default=1.18)
     ap.add_argument("--scene-dir")
-    ap.add_argument("--tag", default="Fiction · Confess At 2AM")
+    ap.add_argument("--tag", default="")            # 20261203: Fiction 表記はユーザー判断で廃止
     ap.add_argument("--seed", type=int, default=7)
     build(ap.parse_args())
