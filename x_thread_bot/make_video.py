@@ -132,12 +132,12 @@ def build(args):
         f"Style: Hook,{FONT},64,&H0000E5FF,&H0000E5FF,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,6,3,8,{SAFE_L},{SAFE_R},{TITLE_Y - 40},1",  # 見出し：上のUIの直下
         f"Style: Tag,{FONT},36,&H00D0D0D0,&H00D0D0D0,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,3,2,2,{SAFE_L},{SAFE_R},{int(H * (1 - BOTTOM_UI)) + 30},1",  # タグ：下のUIの上
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-        f"Dialogue: 1,{ass_time(0)},{ass_time(min(starts[1] + 0.8, total))},Hook,,0,0,0,,{{\\fad(300,300)}}{ass_escape(sents[0][0])}",
+        f"Dialogue: 1,{ass_time(0)},{ass_time(min(starts[1] + 0.8, total))},Hook,,0,0,0,,{{\\fad(0,300)}}{ass_escape(data.get("tease_line") or data.get("hook_question") or sents[0][0])}",
     ]
     if args.tag:
         ass.append(f"Dialogue: 1,{ass_time(0)},{ass_time(total)},Tag,,0,0,0,,{ass_escape(args.tag)}")
     YEL, WHT = "&H0000E6FF&", "&H00FFFFFF&"
-    punch = {i for i, (x, _) in enumerate(sents) if len(x.split()) <= 4 or re.search(r"\d", x)}
+    punch = {i for i, (x, _) in enumerate(sents) if len(x.split()) <= 4}
     if climax_i is not None:
         punch.add(climax_i)
     si = 0
@@ -181,7 +181,7 @@ def build(args):
               f"eq=brightness=-0.10:saturation=0.85:contrast=1.08,"
               f"eq=brightness='0.025*sin(2*PI*t*0.7)':eval=frame,"          # かすかな明滅
               f"vignette=PI/4.2,noise=alls=6:allf=t,"
-              f"fade=t=in:st=0:d=0.25,fade=t=out:st={fade_out:.2f}:d=0.25")
+              (f"fade=t=in:st=0:d=0.25," if i > 0 else "") + f"fade=t=out:st={fade_out:.2f}:d=0.25")
         out = tmp / f"bg{i:02d}.mp4"
         motion = Path(img).with_suffix(".mp4")
         if motion.exists():
@@ -192,7 +192,7 @@ def build(args):
             mvf = (f"setpts={slow:.3f}*PTS,fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
                    f"tpad=stop_mode=clone:stop_duration={max(0, seg - mdur * slow) + 0.1:.2f},"
                    f"eq=brightness=-0.08:saturation=0.85:contrast=1.08,vignette=PI/4.2,noise=alls=6:allf=t,"
-                   f"fade=t=in:st=0:d=0.25,fade=t=out:st={fade_out:.2f}:d=0.25")
+                   (f"fade=t=in:st=0:d=0.25," if i > 0 else "") + f"fade=t=out:st={fade_out:.2f}:d=0.25")
             run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(motion), "-vf", mvf, "-frames:v", str(frames), "-an",
                  "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(out)])
         else:
