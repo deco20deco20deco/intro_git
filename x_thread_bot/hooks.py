@@ -223,11 +223,13 @@ def tts(model, voices, text, path, speed=0.92):
     idx = np.where(np.abs(wav) > 0.02)[0]                                          # 前後の無音を詰める
     if len(idx):
         wav = wav[max(0, idx[0] - 480): idx[-1] + 2400]
-    x = np.append(wav[0], wav[1:] - 0.82 * wav[:-1])                              # 高域を持ち上げて息っぽく
-    env = np.convolve(np.abs(wav), np.ones(960) / 960, mode="same")
-    breath = np.random.default_rng(3).standard_normal(len(x))
-    breath = np.append(breath[0], breath[1:] - 0.95 * breath[:-1]) * env * 0.55   # 声に沿った息のノイズ
-    y = (x * 0.9 + breath) * 1.1
+    # 20261203: 高域強調＋息ノイズはガサガサの原因だったので廃止。歯擦音を抑え、高域を丸めて近い距離の残響を薄く
+    raw = Path(tempfile.mkdtemp()) / "v.wav"; sm = raw.with_name("s.wav")
+    sf.write(raw, wav.astype(np.float32), SR)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-af",
+                    "deesser=i=0.6,highpass=f=120,lowpass=f=5500,aecho=0.8:0.5:20:0.12", "-ar", str(SR), "-ac", "1", str(sm)], check=True)
+    y, _ = sf.read(sm)
+    y = y / (np.abs(y).max() + 1e-9) * 0.8
     return y, len(y) / SR
 
 
@@ -244,13 +246,13 @@ def build_intro(kind, data, scene_dir, model, voices, out):
 
     if kind == "question":
         big = cover(scenes[0]); words = Words(data["hook_question"], 84, CAPTION_Y)
-        voice, vd = tts(model, voices, data["hook_question"], tmp / "v.wav", speed=1.0); dur = max(2.2, 0.35 + vd + 0.2)
+        voice, vd = tts(model, voices, data["hook_question"], tmp / "v.wav", speed=1.0); dur = max(2.2, 0.1 + vd + 0.3)
         def f(t):
             p = ease_out(t / 1.1)
             im = grade(view(big, 1.18 - 0.10 * p), bright=0.25 + 0.55 * p, blur=26 * (1 - p))
-            return words.draw(finish(im), t, start=0.3, stagger=0.07)
+            return words.draw(finish(im), t, start=0.05, stagger=0.07)
         sig = heartbeat(dur, at=(0.05,), vol=1.0) + drone(dur) * 0.6
-        write_audio(tmp / "a.wav", place(sig, voice, 0.35)); render(f, dur, tmp / "a.wav", out); return
+        write_audio(tmp / "a.wav", place(sig, voice, 0.1)); render(f, dur, tmp / "a.wav", out); return
 
     if kind == "cold_open":
         big = cover(scenes[data["climax_scene"]])
@@ -280,14 +282,14 @@ def build_intro(kind, data, scene_dir, model, voices, out):
             dark = Image.new("RGB", (W, H), (6, 6, 9))
             return later.draw(dark, u, start=0.15, stagger=0.12, dur=0.5, rise=6)
         sig = heartbeat(dur, at=(0.05,), vol=0.9) + drone(dur) * 0.5 + air(dur, d1 - 0.25, 0.9, 0.35)
-        sv = np.zeros_like(sig); s = int(0.45 * SR); sv[s:s + len(voice)] = voice[:len(sv) - s] * 1.6
+        sv = np.zeros_like(sig); s = int(0.1 * SR); sv[s:s + len(voice)] = voice[:len(sv) - s] * 1.6
         write_audio(tmp / "a.wav", sig + sv); render(f, dur, tmp / "a.wav", out); return
 
     if kind == "tease":
         idx = [i for i in (7, 9, 11, 8) if i < len(scenes)]
         picks = [cover(scenes[i]) for i in idx] if len(idx) >= 3 else [cover(s) for s in (scenes[1:] or scenes)[:4]]
         line = Words(data.get("tease_line") or data["hook_question"], 74, LOWER_Y, font=SERIF_BI)
-        beat = 0.42; t_line = beat * (len(picks) - 1) + 0.15
+        beat = 0.42; t_line = 0.1
         voice, vd = tts(model, voices, data.get("tease_line") or data["hook_question"], tmp / "v.wav")
         dur = max(beat * len(picks) + 0.8, t_line + vd + 0.2)
         def f(t):
@@ -298,17 +300,17 @@ def build_intro(kind, data, scene_dir, model, voices, out):
             pulse = math.exp(-((u * beat) / 0.12) ** 2) if not last else 0      # 心音の瞬間に光る
             im = grade(view(picks[k], 1.12 - 0.06 * ease_out(u)), bright=0.38 + 0.35 * pulse, blur=6 * (1 - ease_out(u * 2)), warm=0.45 * pulse)
             im = finish(im)
-            return line.draw(im, t, start=beat * (len(picks) - 1) + 0.2)
+            return line.draw(im, t, start=0.05)
         sig = heartbeat(dur, at=tuple(beat * i for i in range(len(picks))), vol=1.0) + drone(dur) * 0.6
         write_audio(tmp / "a.wav", place(sig, voice, t_line)); render(f, dur, tmp / "a.wav", out); return
 
     if kind == "buzz":
         n = data["notification"]; big = cover(scenes[1] if len(scenes) > 1 else scenes[0]); ban = notif_banner(n["app"], n["text"])
-        t_on = 0.25
+        t_on = 0.0
         import re as _re
         wtxt = n.get("whisper") or _re.split(r"[\d,.:;!?]", EMOJI.sub("", n["text"]))[0].strip() or n["text"]   # 通知の頭だけを短くささやく
         voice, vd = tts(model, voices, wtxt, tmp / "v.wav", speed=1.02)
-        t_v = t_on + 0.45
+        t_v = 0.25
         dur = max(2.0, t_v + vd + 0.15)
         glow = Image.radial_gradient("L").resize((W, H)).point(lambda v: 255 - v)
         def f(t):

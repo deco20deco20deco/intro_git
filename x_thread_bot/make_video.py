@@ -111,7 +111,8 @@ def build(args):
     sf.write(tmp / "voice_raw.wav", np.concatenate(audio), SR)
 
     # 2. 声の質感（耳元・ささやき寄り）＋不安感のBGM
-    voice_fx = ("highpass=f=90,lowpass=f=7000,equalizer=f=3500:t=q:w=1.2:g=-3,"
+    voice_fx = ("deesser=i=0.6,highpass=f=110,lowpass=f=5500,"   # 20261203: 息っぽいガサガサを除去
+                
                 "aecho=0.85:0.6:28|55:0.18|0.10,acompressor=threshold=-22dB:ratio=3:attack=8:release=120,volume=1.6")
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp / "voice_raw.wav"), "-af", voice_fx, "-ar", "48000", str(tmp / "voice.wav")])
     dur = f"{total:.2f}"

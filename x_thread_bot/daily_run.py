@@ -98,12 +98,16 @@ def run(path: str, post: bool, kind_override=None, hook_override=None):
            "--bg", scene_dir / "scene_00.jpg")
     sh(sys.executable, BASE / "hooks.py", q, "--kind", hook, "--scene-dir", scene_dir, "--main", main_mp4,
        "--out", final, "--model", model, "--voices", voices)
+    from qc import check
+    qc_ok, qc_res = check(str(final)); print("QC:", qc_res)
+    if post and not qc_ok:
+        sys.exit(f"品質検査NGのため投稿中止: {qc_res}")
     title = data["video_title"][:95]
     desc = data.get("description", data["video_title"]) + DESC_TAIL
     res = upload(final, title, desc) if post else {"dry_run": True}
     yt = (res.get("results") or {}).get("youtube") or {}
     rec = {"ts": datetime.now().strftime("%Y%m%d%H%M%S"), "slug": slug, "type": kind, "hook": hook, "n": n,
-           "title": title, "safe_words": data["_safe_words"], "auto": True, "posted": bool(post and yt.get("success")),
+           "title": title, "safe_words": data["_safe_words"], "qc": qc_res, "auto": True, "posted": bool(post and yt.get("success")),
            "youtube_url": yt.get("url"), "request_id": res.get("request_id"), "error": None if yt.get("success") or not post else res}
     with LOG.open("a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
