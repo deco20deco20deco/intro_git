@@ -46,6 +46,8 @@ def main():
             continue
         img = base64.b64encode((sd / f"scene_{i:02d}.jpg").read_bytes()).decode()
         try:
+            for key, desc in (data.get("cast") or {}).items():
+                prompt = prompt.replace("{" + key + "}", f"the {key}")
             jobs[i] = json.loads(http(EP, {"prompt": prompt + SAFE, "image_url": f"data:image/jpeg;base64,{img}", "duration": "5",
                                            "negative_prompt": "blur, distort, low quality, extra limbs, text, watermark"}))
             print("submitted", i)

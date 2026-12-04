@@ -1,98 +1,103 @@
 {
-  "theme": "Late-night voicemail from an unknown number in my husband's voice (twist: it was recorded years ago for me)",
-  "pattern": "冒頭いきなり修羅場",
-  "format": "scene",
-  "hook": "At 2:07 AM my phone buzzed with a voicemail from a number I didn't know.\n\nIt was my husband's voice.\n\n\"If you're hearing this, I'm sorry. I should have told you sooner.\"\n\nHe was asleep right next to me.",
-  "replies": [
-    "I listened to it four times in the bathroom with the fan on.\n\nHe sounded younger. Nervous. He said there was something about the house on Maple Street that he could never say to my face.\n\nWe never lived on Maple Street.",
-    "In the morning I asked him who lived on Maple Street. He dropped his coffee.\n\nHe said, \"Where did you hear that?\" and left for work without his keys.\n\nI found the address in his old email. A small blue house. A woman answered the door.",
-    "She was in her fifties, with his eyes. She looked at me like she had been waiting for years.\n\n\"You must be the wife,\" she said. \"He told me you'd come one day.\"\n\nShe was his older sister. The family had stopped speaking twenty years ago.",
-    "The voicemail was a message he recorded on his first phone, the night he left home. He scheduled it to send someday, and forgot.\n\nIt was never meant for me. It was meant for her.\n\nThat Sunday she came to dinner. He cried before the salad. So did I."
-  ],
-  "hook_question": "Would you play a voicemail in your partner's voice at 2 AM?",
-  "climax_line": "It was never meant for me. It was meant for her.",
-  "tease_line": "The voicemail was in his voice. But it wasn't for me.",
-  "notification": {
-    "app": "Phone",
-    "text": "New voicemail from unknown number"
+ "theme": "Late-night voicemail from an unknown number in my husband's voice (twist: it was recorded years ago for me)",
+ "pattern": "冒頭いきなり修羅場",
+ "format": "scene",
+ "hook": "At 2:07 AM my phone buzzed with a voicemail from a number I didn't know.\n\nIt was my husband's voice.\n\n\"If you're hearing this, I'm sorry. I should have told you sooner.\"\n\nHe was asleep right next to me.",
+ "replies": [
+  "I listened to it four times in the bathroom with the fan on.\n\nHe sounded younger. Nervous. He said there was something about the house on Maple Street that he could never say to my face.\n\nWe never lived on Maple Street.",
+  "In the morning I asked him who lived on Maple Street. He dropped his coffee.\n\nHe said, \"Where did you hear that?\" and left for work without his keys.\n\nI found the address in his old email. A small blue house. A woman answered the door.",
+  "She was in her fifties, with his eyes. She looked at me like she had been waiting for years.\n\n\"You must be the wife,\" she said. \"He told me you'd come one day.\"\n\nShe was his older sister. The family had stopped speaking twenty years ago.",
+  "The voicemail was a message he recorded on his first phone, the night he left home. He scheduled it to send someday, and forgot.\n\nIt was never meant for me. It was meant for her.\n\nThat Sunday she came to dinner. He cried before the salad. So did I."
+ ],
+ "hook_question": "Would you play a voicemail in your partner's voice at 2 AM?",
+ "climax_line": "It was never meant for me. It was meant for her.",
+ "tease_line": "The voicemail was in his voice. But it wasn't for me.",
+ "notification": {
+  "app": "Phone",
+  "text": "New voicemail from unknown number"
+ },
+ "video_title": "A voicemail at 2:07 AM in my husband's voice. He was asleep next to me. #shorts",
+ "description": "A voicemail from an unknown number, in my sleeping husband's voice. It led me to a house on Maple Street.",
+ "scenes": [
+  {
+   "at": 0,
+   "prompt": "close-up of {wife} sitting up in bed at night, her shocked face brightly lit by the glowing smartphone she holds near her ear, warm bedside lamp on, {husband} asleep beside her, screen content not visible"
   },
-  "video_title": "A voicemail at 2:07 AM in my husband's voice. He was asleep next to me. #shorts",
-  "description": "A voicemail from an unknown number, in my sleeping husband's voice. It led me to a house on Maple Street.",
-  "scenes": [
-    {
-      "at": 0,
-      "prompt": "close-up of a woman in her thirties sitting up in bed at night, her shocked face brightly lit by the glowing smartphone she holds near her ear, warm bedside lamp on, her husband asleep beside her, screen content not visible"
-    },
-    {
-      "at": 4,
-      "prompt": "a woman in her thirties lying awake in bed holding a glowing phone to her ear, her husband asleep beside her with his back turned, blue phone light on her face"
-    },
-    {
-      "at": 5,
-      "prompt": "a woman sitting on the closed lid of a bathroom toilet at night in pajamas, phone pressed to her ear, the extractor fan above, harsh fluorescent light, anxious"
-    },
-    {
-      "at": 9,
-      "prompt": "close-up of a woman's face in a dim bathroom mirror, frowning in confusion, phone in her hand"
-    },
-    {
-      "at": 11,
-      "prompt": "a man in his late thirties in a bright morning kitchen, a coffee mug shattering on the tile floor at his feet, shocked face, his wife watching from the table"
-    },
-    {
-      "at": 12,
-      "prompt": "a man hurrying out of a front door in a work coat without looking back, a set of house keys left on the hallway table in the foreground"
-    },
-    {
-      "at": 13,
-      "prompt": "a woman at a laptop late at night in a dark home office, the screen glow on her face, screen content blurred and unreadable, determined expression"
-    },
-    {
-      "at": 14,
-      "prompt": "a small pale blue wooden house on a quiet suburban street in soft afternoon light, a woman in a coat standing at the gate hesitating"
-    },
-    {
-      "at": 16,
-      "prompt": "a woman in her fifties opening a front door, warm eyes, surprised and emotional expression, seen from the porch"
-    },
-    {
-      "at": 20,
-      "prompt": "two women sitting at a small kitchen table with cups of tea, an old family photo album open between them, pages blurred, emotional afternoon light"
-    },
-    {
-      "at": 22,
-      "prompt": "an old flip phone lying in an open shoebox of keepsakes on a bed, faded photographs around it, soft lamp light"
-    },
-    {
-      "at": 24,
-      "prompt": "a woman sitting alone on a porch step at dusk holding her phone in both hands, looking at the street, quiet realization"
-    },
-    {
-      "at": 26,
-      "prompt": "a warm family dinner table at night, a woman in her fifties arriving with a dish, a man in his late thirties standing up from his chair with tears, his wife smiling beside him"
-    },
-    {
-      "at": 27,
-      "prompt": "close-up of a man in his late thirties crying and laughing at a dinner table, his older sister's hand on his shoulder, warm candlelight"
-    }
-  ],
-  "climax_scene": 12,
-  "motion": [
-    {
-      "scene": 0,
-      "prompt": "the woman's eyes widen as she slowly lowers the glowing phone from her ear and turns to look at her sleeping husband, slow push-in"
-    },
-    {
-      "scene": 4,
-      "prompt": "the coffee mug falls and shatters, the man freezes, the wife slowly stands up from the table"
-    },
-    {
-      "scene": 8,
-      "prompt": "the older woman opens the door slowly, her expression softens, she covers her mouth with her hand"
-    },
-    {
-      "scene": 12,
-      "prompt": "the man stands up, his sister sets down the dish and pulls him into a hug, the wife smiles with tears"
-    }
-  ]
+  {
+   "at": 4,
+   "prompt": "{wife} lying awake in bed holding a glowing phone to her ear, {husband} asleep beside her with his back turned, blue phone light on her face"
+  },
+  {
+   "at": 5,
+   "prompt": "{wife} sitting on the closed lid of a bathroom toilet at night in pajamas, phone pressed to her ear, the extractor fan above, harsh fluorescent light, anxious"
+  },
+  {
+   "at": 9,
+   "prompt": "close-up of {wife} looking into a dim bathroom mirror, frowning in confusion, phone in her hand"
+  },
+  {
+   "at": 11,
+   "prompt": "{husband} in a bright morning kitchen, a coffee mug shattering on the tile floor at his feet, shocked face, {wife} watching from the table"
+  },
+  {
+   "at": 12,
+   "prompt": "{husband} hurrying out of a front door in a work coat without looking back, a set of house keys left on the hallway table in the foreground"
+  },
+  {
+   "at": 13,
+   "prompt": "{wife} at a laptop late at night in a dark home office, the screen glow on her face, screen content blurred and unreadable, determined expression"
+  },
+  {
+   "at": 14,
+   "prompt": "a small pale blue wooden house on a quiet suburban street in soft afternoon light, {wife} in a coat standing at the gate hesitating"
+  },
+  {
+   "at": 16,
+   "prompt": "{sister} opening a front door, warm eyes, surprised and emotional expression, seen from the porch"
+  },
+  {
+   "at": 20,
+   "prompt": "{wife} and {sister} sitting at a small kitchen table with cups of tea, an old family photo album open between them, pages blurred, emotional afternoon light"
+  },
+  {
+   "at": 22,
+   "prompt": "an old flip phone lying in an open shoebox of keepsakes on a bed, faded photographs around it, soft lamp light"
+  },
+  {
+   "at": 24,
+   "prompt": "{wife} sitting alone on a porch step at dusk holding her phone in both hands, looking at the street, quiet realization"
+  },
+  {
+   "at": 26,
+   "prompt": "a warm family dinner table at night, {sister} arriving with a dish, {husband} standing up from his chair with tears, {wife} smiling beside him"
+  },
+  {
+   "at": 27,
+   "prompt": "close-up of {husband} crying and laughing at a dinner table, {sister}'s hand on his shoulder, warm candlelight"
+  }
+ ],
+ "climax_scene": 12,
+ "motion": [
+  {
+   "scene": 0,
+   "prompt": "{wife}'s eyes widen as she slowly lowers the glowing phone from her ear and turns to look at her sleeping husband, slow push-in"
+  },
+  {
+   "scene": 4,
+   "prompt": "the coffee mug falls and shatters, {husband} freezes, {wife} slowly stands up from the table"
+  },
+  {
+   "scene": 8,
+   "prompt": "{sister} opens the door slowly, her expression softens, she covers her mouth with her hand"
+  },
+  {
+   "scene": 12,
+   "prompt": "{husband} stands up, {sister} sets down the dish and pulls him into a hug, {wife} smiles with tears"
+  }
+ ],
+ "cast": {
+  "wife": "a 33-year-old American woman with shoulder-length wavy auburn hair, light freckles, green eyes, wearing a soft grey oversized t-shirt",
+  "husband": "a 37-year-old American man with short dark brown hair, a trimmed beard, brown eyes, wearing a navy henley shirt",
+  "sister": "a 55-year-old American woman with silver-streaked dark brown hair in a low bun, the same brown eyes as her brother, wearing a cream knit cardigan"
+ }
 }

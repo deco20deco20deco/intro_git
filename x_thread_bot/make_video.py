@@ -45,15 +45,15 @@ def script_sentences(data: dict) -> list[tuple[str, bool]]:
 def prosody(s: str, para_end: bool) -> tuple[float, float]:
     """(速さ, 後ろの間)。短い文・数字や時刻を含む文は核心なのでゆっくり、間を長く"""
     words = len(s.split())
-    speed, gap = 1.0, 0.2
+    speed, gap = 1.0, 0.07      # 20261203: テンポ優先（間を詰める）
     if words <= 4:
-        speed, gap = 0.9, 0.42
+        speed, gap = 0.96, 0.18
     elif re.search(r"\d", s):
-        speed, gap = 0.93, 0.34
+        speed, gap = 0.98, 0.1
     if s.endswith("?"):
-        gap += 0.1
+        gap += 0.04
     if para_end:
-        gap += 0.22
+        gap += 0.12
     return speed, gap
 
 
@@ -263,7 +263,7 @@ if __name__ == "__main__":
     ap.add_argument("--model", required=True)
     ap.add_argument("--voices", required=True)
     ap.add_argument("--voice", default="af_nicole")
-    ap.add_argument("--speed", type=float, default=1.18)
+    ap.add_argument("--speed", type=float, default=1.32)
     ap.add_argument("--scene-dir")
     ap.add_argument("--tag", default="")            # 20261203: Fiction 表記はユーザー判断で廃止
     ap.add_argument("--seed", type=int, default=7)

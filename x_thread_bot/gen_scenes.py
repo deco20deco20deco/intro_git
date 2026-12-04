@@ -37,6 +37,63 @@ def gen_fal(prompt: str) -> bytes:
     raise RuntimeError("fal timeout")
 
 
+KONTEXT = "https://queue.fal.run/fal-ai/flux-pro/kontext"
+KONTEXT_MULTI = "https://queue.fal.run/fal-ai/flux-pro/kontext/max/multi"
+
+
+def _fal_run(url: str, payload: dict) -> bytes:
+    auth = {"Authorization": "Key proxy-injected"}
+    job = json.loads(http(url, payload, auth))
+    for _ in range(90):
+        time.sleep(1.5)
+        st = json.loads(http(job["status_url"], headers=auth))
+        if st.get("status") == "COMPLETED":
+            res = json.loads(http(job["response_url"], headers=auth))
+            return http(res["images"][0]["url"])
+    raise RuntimeError("fal timeout")
+
+
+def _data_uri(path: Path) -> str:
+    return "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode()
+
+
+def cast_refs(data: dict, out: Path) -> dict:
+    """登場人物ごとの参照ポートレートを1回だけ作る（同じ人物を全場面でそろえるため）"""
+    refs = {}
+    for key, desc in (data.get("cast") or {}).items():
+        f = out / f"cast_{key}.jpg"
+        if not f.exists():
+            f.write_bytes(gen_fal(f"waist-up portrait photo of {desc}, facing the camera, neutral expression, plain softly lit background, "
+                                  f"realistic, natural skin, no text"))
+            print("ok(cast)", key)
+        refs[key] = f
+    return refs
+
+
+def expand(prompt: str, data: dict) -> tuple[str, list]:
+    """{key} を人物の説明に置き換え、登場する人物のキーを返す"""
+    keys = []
+    for key, desc in (data.get("cast") or {}).items():
+        if "{" + key + "}" in prompt:
+            prompt = prompt.replace("{" + key + "}", f"the {key} ({desc})"); keys.append(key)
+    return prompt, keys
+
+
+def gen_scene(prompt: str, data: dict, refs: dict) -> bytes:
+    text, keys = expand(prompt, data)
+    full = f"{text}, {STYLE}"
+    if not keys:
+        return gen_fal(text)
+    if len(keys) == 1:
+        return _fal_run(KONTEXT, {"prompt": f"Keep the exact same person, face, hair and clothing as in the reference image. New scene: {full}",
+                                  "image_url": _data_uri(refs[keys[0]]), "aspect_ratio": "9:16", "output_format": "jpeg"})
+    order = ", ".join(f"the {k} is the person in image {i + 1}" for i, k in enumerate(keys))
+    return _fal_run(KONTEXT_MULTI, {"prompt": f"One single continuous photograph of one scene with all of them together in the same frame, "
+                                              f"not a collage, no split screen, no panels. Keep each person's exact face, hair and clothing "
+                                              f"from the reference images ({order}). Scene: {full}",
+                                    "image_urls": [_data_uri(refs[k]) for k in keys], "aspect_ratio": "9:16", "output_format": "jpeg"})
+
+
 def gen_cf(prompt: str) -> bytes:
     acc = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "40f393deafb7b6f502ba98f1c2047fcb")
     d = json.loads(http(f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{CF_MODEL}",
@@ -52,6 +109,7 @@ def main():
     a = ap.parse_args()
     data = json.loads(Path(a.input).read_text(encoding="utf-8"))
     out = Path(a.outdir); out.mkdir(parents=True, exist_ok=True)
+    refs = cast_refs(data, out)
     for i, s in enumerate(data["scenes"]):
         f = out / f"scene_{i:02d}.jpg"
         if f.exists() and not (a.only and i in a.only):
@@ -60,11 +118,11 @@ def main():
             continue
         for attempt in range(3):
             try:
-                f.write_bytes(gen_fal(s["prompt"])); print("ok(fal)", f); break
+                f.write_bytes(gen_scene(s["prompt"], data, refs)); print("ok(fal)", f); break
             except Exception as e:
                 print("fal failed", i, e)
                 try:
-                    f.write_bytes(gen_cf(s["prompt"])); print("ok(cf)", f); break
+                    f.write_bytes(gen_cf(expand(s["prompt"], data)[0])); print("ok(cf)", f); break
                 except Exception as e2:
                     print("cf failed", i, e2); time.sleep(3)
         else:

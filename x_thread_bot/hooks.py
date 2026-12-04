@@ -214,7 +214,7 @@ def render(frames_fn, dur, audio_path, out):
     p.stdin.close(); p.wait()
 
 
-def tts(model, voices, text, path, speed=0.92):
+def tts(model, voices, text, path, speed=1.15):
     """ブランドの声：耳元のささやき（高域の息っぽさを足し、低域を削り、声の後ろに息のノイズを薄く敷く）"""
     from kokoro_onnx import Kokoro
     k = Kokoro(str(model), str(voices))
@@ -246,7 +246,7 @@ def build_intro(kind, data, scene_dir, model, voices, out):
 
     if kind == "question":
         big = cover(scenes[0]); words = Words(data["hook_question"], 84, CAPTION_Y)
-        voice, vd = tts(model, voices, data["hook_question"], tmp / "v.wav", speed=1.0); dur = max(2.2, 0.1 + vd + 0.3)
+        voice, vd = tts(model, voices, data["hook_question"], tmp / "v.wav", speed=1.2); dur = max(1.8, 0.1 + vd + 0.3)
         def f(t):
             p = ease_out(t / 1.1)
             im = grade(view(big, 1.18 - 0.10 * p), bright=0.25 + 0.55 * p, blur=26 * (1 - p))
