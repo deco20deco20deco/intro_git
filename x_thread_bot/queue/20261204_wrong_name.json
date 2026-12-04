@@ -1,0 +1,104 @@
+{
+  "theme": "Husband whispered another woman's name in his sleep (twist: it was the name he secretly chose for the restaurant he built for me)",
+  "pattern": "冒頭いきなり修羅場",
+  "format": "scene",
+  "cast": {
+    "wife": "a 31-year-old American woman with long straight dark brown hair, warm brown eyes, a small beauty mark on her cheek, wearing a light blue pajama shirt",
+    "husband": "a 34-year-old American man with short curly black hair, light stubble, hazel eyes, wearing a white t-shirt",
+    "friend": "a 32-year-old American woman with a blonde pixie cut, blue eyes, wearing a mustard yellow sweater"
+  },
+  "hook": "At 3 AM my husband smiled in his sleep and whispered, \"Rosie, we did it.\"\nMy name is Claire.\nThere is no Rosie in our life.",
+  "replies": [
+    "I didn't sleep. I opened his laptop at 4.\nOne folder. Locked. Named Rosie.\nBank transfers every Friday. A lease signed in his name.\nA second set of keys I had never seen.",
+    "I called my best friend Dana at sunrise.\nShe went quiet for way too long.\nThen she said, \"Claire, please don't do anything yet.\"\nSo she knew. Everyone knew.",
+    "That Friday I followed his car downtown.\nHe parked on a street I didn't know and walked into a building with brown paper on the windows.\nDana's car was already there.\nI grabbed the keys and walked in.",
+    "Twenty people shouted, \"Surprise!\"\nIt was a tiny restaurant. My grandmother's recipes on the wall.\nThe sign above the door said Rosie's.\nRosie was my grandmother. I hadn't said her name out loud in nine years.\nHe built it for me. I almost left him for it."
+  ],
+  "hook_question": "Would you open his laptop after hearing another name?",
+  "climax_line": "The sign above the door said Rosie's.",
+  "tease_line": "Rosie was a name I hadn't said in nine years.",
+  "notification": {
+    "app": "Bank",
+    "text": "Transfer sent to Rosie"
+  },
+  "video_title": "At 3 AM my husband whispered another woman's name in his sleep. #shorts",
+  "description": "He whispered Rosie in his sleep. My name is Claire. So I followed him.",
+  "opener_sfx": "gasp",
+  "scenes": [
+    {
+      "at": 0,
+      "prompt": "close-up of {wife} lying awake in bed at night, eyes wide with shock, her face softly lit by a warm bedside lamp, {husband} asleep beside her smiling"
+    },
+    {
+      "at": 2,
+      "prompt": "{wife} sitting up in bed, staring at {husband} asleep, hurt and confused expression, warm lamp light"
+    },
+    {
+      "at": 4,
+      "prompt": "{wife} at a kitchen table at 4am in front of an open laptop, her face lit by the screen, screen content not visible, mug of tea beside her"
+    },
+    {
+      "at": 8,
+      "prompt": "close-up of {wife}'s hand holding a small unfamiliar ring of brass keys over a kitchen table, morning light"
+    },
+    {
+      "at": 11,
+      "prompt": "{wife} standing by a window at sunrise holding a phone to her ear, worried face"
+    },
+    {
+      "at": 12,
+      "prompt": "{friend} on the phone in her bright apartment kitchen at sunrise, guilty and nervous expression, biting her lip"
+    },
+    {
+      "at": 14,
+      "prompt": "{wife} lowering her phone slowly, betrayed and angry expression, bright morning kitchen"
+    },
+    {
+      "at": 16,
+      "prompt": "{wife} driving a car in afternoon daylight, determined face, both hands tight on the wheel"
+    },
+    {
+      "at": 17,
+      "prompt": "{husband} walking into a small downtown storefront with brown paper covering the windows, seen from across the street in daylight"
+    },
+    {
+      "at": 19,
+      "prompt": "{wife} pushing open a door covered with brown paper, angry and shaking, holding a set of keys"
+    },
+    {
+      "at": 20,
+      "prompt": "{husband} and {friend} with arms raised in celebration inside a small cozy restaurant decorated with balloons and string lights, shouting surprise, warm light"
+    },
+    {
+      "at": 22,
+      "prompt": "{wife} touching framed handwritten recipe cards on a restaurant wall, tears forming, warm light, writing not readable"
+    },
+    {
+      "at": 23,
+      "prompt": "{wife} and {husband} standing outside a small restaurant looking up at a wooden sign above the door, sign lettering not readable, golden hour light"
+    },
+    {
+      "at": 26,
+      "prompt": "{husband} hugging {wife} tightly inside the warm restaurant, she is crying and laughing, {friend} smiling behind them"
+    }
+  ],
+  "climax_scene": 12,
+  "motion": [
+    {
+      "scene": 0,
+      "prompt": "{wife}'s eyes snap open as {husband} smiles and murmurs in his sleep, she slowly turns her head toward him, slow push-in"
+    },
+    {
+      "scene": 5,
+      "prompt": "{friend} presses the phone to her ear, closes her eyes and exhales nervously"
+    },
+    {
+      "scene": 10,
+      "prompt": "{husband} and {friend} throw their arms up and cheer, balloons bounce, confetti falls"
+    },
+    {
+      "scene": 13,
+      "prompt": "{husband} pulls {wife} into a tight hug and spins her slightly, {friend} claps behind them"
+    }
+  ]
+}
