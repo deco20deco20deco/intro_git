@@ -30,10 +30,15 @@ def measure(video: str, seconds: float = 5.0):
     return round(onset, 2), round(float(hiss), 3)
 
 
+MIN_DURATION = 61.0   # 20261204: TikTok の収益化（Creator Rewards）は1分超えの動画が対象。余裕をみて61秒
+
+
 def check(video: str):
     onset, hiss = measure(video)
-    ok = onset <= ONSET_MAX and hiss <= HISS_MAX
-    return ok, {"speech_onset_s": onset, "hiss_ratio": hiss, "ok": ok}
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video],
+                               capture_output=True, text=True).stdout.strip() or 0)
+    ok = onset <= ONSET_MAX and hiss <= HISS_MAX and dur >= MIN_DURATION
+    return ok, {"speech_onset_s": onset, "hiss_ratio": hiss, "duration_s": round(dur, 1), "ok": ok}
 
 
 if __name__ == "__main__":

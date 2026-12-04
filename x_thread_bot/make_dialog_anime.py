@@ -123,9 +123,17 @@ def build(a):
     data = json.loads(Path(a.input).read_text(encoding="utf-8"))
     k = Kokoro(a.model, a.voices); cast = data["cast"]
     lead, gap = 0.15, 0.12
+    voices_by_line = [voice_line(k, ln["text"], cast[ln["who"]]) for ln in data["lines"]]
     segs, t = [], lead
-    for ln in data["lines"]:
-        y = voice_line(k, ln["text"], cast[ln["who"]])
+    # 冒頭（20261204）: 結末の一言を先に見せる（白フラッシュ＋寄り＋割れる音）→ 巻き戻し音 → 本編
+    co = data.get("cold_open")
+    if co is not None:
+        ci = co["line"] if isinstance(co, dict) else int(co)
+        y = voices_by_line[ci]
+        segs.append({**data["lines"][ci], "t0": 0.12, "t1": 0.12 + len(y) / SR, "wav": y, "cold": True, "cam": "punch"})
+        t = 0.12 + len(y) / SR + 0.75                                # 0.75秒 巻き戻し
+        rewind_t = t - 0.72
+    for ln, y in zip(data["lines"], voices_by_line):
         segs.append({**ln, "t0": t, "t1": t + len(y) / SR, "wav": y}); t += len(y) / SR + ln.get("pause", gap)
     total = t + 0.6
     voice = np.zeros(int(total * SR), np.float32)
@@ -135,9 +143,34 @@ def build(a):
     env = np.array([np.abs(voice[int(i / FPS * SR): int((i + 1) / FPS * SR)]).mean() for i in range(int(total * FPS))])
     env = np.clip(env / (np.percentile(env[env > 0], 90) + 1e-9), 0, 1)
 
+    # カメラ（指定が無ければ自動）: wide / close（話者に寄る）/ low（あおりで傾ける）/ push（ゆっくり寄る）/ punch（瞬間的に寄る＋揺れ）
+    body = [sg for sg in segs if not sg.get("cold")]
+    for j, sg in enumerate(body):
+        if "cam" in sg:
+            continue
+        n_w = len(sg["text"].split())
+        if sg.get("sfx") in ("impact", "glass", "slam", "sting"):
+            sg["cam"] = "punch"
+        elif n_w <= 4:
+            sg["cam"] = "close"
+        elif j % 5 == 3:
+            sg["cam"] = "low"
+        elif j % 3 == 1:
+            sg["cam"] = "push"
+        else:
+            sg["cam"] = "wide"
+
     tmp = Path(tempfile.mkdtemp()); sf.write(tmp / "voice.wav", voice, SR)
-    # 効果音
-    cues = [(0.05, data.get("opener_sfx", "phone_buzz"), 0.8)] + [(sg["t0"] - 0.05, sg["sfx"], 0.7) for sg in segs if sg.get("sfx")]
+    # 効果音: 冒頭0.05秒に必ず1音。寄りの瞬間に短いズーム音。台本の sfx。巻き戻し
+    cues = [(0.05, data.get("opener_sfx", "glass" if co is not None else "phone_buzz"), 0.85)]
+    if co is not None:
+        cues.append((0.06, "impact", 0.6)); cues.append((rewind_t, "rewind", 0.7))
+    last_zoom = -9
+    for sg in body:
+        if sg.get("sfx"):
+            cues.append((sg["t0"] - 0.05, sg["sfx"], 0.7))
+        elif sg["cam"] in ("close", "punch") and sg["t0"] - last_zoom > 6:
+            cues.append((sg["t0"] - 0.03, "camera_zoom", 0.45)); last_zoom = sg["t0"]
     inputs = ["-i", str(tmp / "voice.wav")]; fc = ["[0:a]aformat=channel_layouts=stereo,volume=1.4[v]"]; lab = ["[v]"]
     for j, (t0, name, vol) in enumerate(cues):
         if not (SFX / f"{name}.mp3").exists():
@@ -147,6 +180,7 @@ def build(a):
     fc.append("".join(lab) + f"amix=inputs={len(lab)}:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[o]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(fc), "-map", "[o]",
                     "-ar", "48000", str(tmp / "mix.wav")], check=True)
+    print("sfx:", [(round(c[0], 1), c[1]) for c in cues])
 
     # 映像
     names = list(cast)
@@ -154,27 +188,66 @@ def build(a):
     right = next((n for n in names if n != left), names[-1])
     tf = ImageFont.truetype(BOLD, 104)
     px0, py0, px1, py1 = PANEL; pw, ph = px1 - px0, py1 - py0
+    seg_end = [segs[j + 1]["t0"] if j + 1 < len(segs) else total for j in range(len(segs))]
+
+    def ease(x):
+        x = min(max(x, 0), 1); return 1 - (1 - x) ** 3
 
     def frame(i):
         t_ = i / FPS
-        cur = next((sg for sg in segs if sg["t0"] - 0.05 <= t_ < (segs[segs.index(sg) + 1]["t0"] if segs.index(sg) + 1 < len(segs) else total)), segs[0])
+        ci_ = next((j for j, sg in enumerate(segs) if sg["t0"] - 0.05 <= t_ < seg_end[j]), 0)
+        cur = segs[ci_]
         speaking = cur["who"] if cur["t0"] <= t_ <= cur["t1"] else None
         m = env[min(i, len(env) - 1)] if speaking else 0.0
         mouth = 1.0 if (m > 0.25 and (i // 3) % 2 == 0) else (0.5 if m > 0.25 else 0.0)
-        img = Image.new("RGB", (W, H), (0, 0, 0)); d = ImageDraw.Draw(img)
-        d.text((W // 2, TITLE_Y), data.get("title", ""), font=tf, fill=(255, 255, 255), anchor="mm")
-        d.rectangle(PANEL, fill=(255, 255, 255))
+        # パネルの中身を描く
+        canvas = Image.new("RGB", (W, H), (255, 255, 255)); d = ImageDraw.Draw(canvas)
         if cur.get("layout", "split") == "split":
             d.line([W // 2, py0 + 20, W // 2, py1 - 20], fill=INK, width=9)
             for who, cx, fr in ((left, px0 + pw // 4, True), (right, px0 + 3 * pw // 4, False)):
-                draw_char(d, cx, py1 + 60, 1.25, cast[who], mouth if who == speaking else 0, m if who == speaking else 0, True, fr)
-            ccx = px0 + (pw // 4 if cur["who"] == left else 3 * pw // 4); maxw = pw // 2 - 50; ccy = py0 + int(ph * 0.86)
+                draw_char(d, cx, py1 + 60, 1.25, cast[who], mouth if who == speaking else 0, m if who == speaking else 0, cur.get("phone", True), fr)
+            fx = (pw // 4 if cur["who"] == left else 3 * pw // 4); fy = int(py1 + 60 - (300 + 85) * 1.25) - py0
+            ccx = px0 + fx; maxw = pw // 2 - 50; ccy = py0 + int(ph * 0.86)
         else:
             who = cur["who"]; cxx = px0 + pw // 3 if who == left else px0 + 2 * pw // 3
             draw_char(d, cxx, py1 + 90, 1.6, cast[who], mouth if who == speaking else 0, m if who == speaking else 0, cur.get("phone", True), who == left)
+            fx = cxx - px0; fy = int(py1 + 90 - (300 + 85) * 1.6) - py0
             ccx = px0 + (3 * pw // 4 if who == left else pw // 4) + (20 if who == left else -20); maxw = pw // 2 - 40; ccy = py0 + ph // 2 - 60
+        panel = canvas.crop(PANEL)
+        # カメラ
+        cam = cur.get("cam", "wide"); u = t_ - (cur["t0"] - 0.05); dur = max(seg_end[ci_] - cur["t0"], 0.3)
+        z, ang, sx, sy = 1.0, 0.0, 0, 0
+        if cam == "close":
+            z = 1.0 + 0.55 * ease(u / 0.18)
+        elif cam == "punch":
+            z = 1.75 - 0.25 * ease(u / 0.5)
+            if u < 0.45:
+                sx, sy = int(14 * np.sin(u * 90)), int(10 * np.cos(u * 77))
+        elif cam == "push":
+            z = 1.0 + 0.18 * min(u / dur, 1)
+        elif cam == "low":
+            z, ang = 1.22, -7.0
+        if z != 1.0 or ang:
+            cw, ch = pw / z, ph / z
+            cx_ = min(max(fx, cw / 2), pw - cw / 2); cy_ = min(max(fy + 40, ch / 2), ph - ch / 2)
+            if cam in ("push", "low"):
+                cx_, cy_ = pw / 2, ph / 2
+            panel = panel.crop((int(cx_ - cw / 2), int(cy_ - ch / 2), int(cx_ + cw / 2), int(cy_ + ch / 2))).resize((pw, ph), Image.BILINEAR)
+            if ang:
+                panel = panel.rotate(ang, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
+        img = Image.new("RGB", (W, H), (0, 0, 0))
+        img.paste(panel, (px0 + sx, py0 + sy)); d = ImageDraw.Draw(img)
+        d.text((W // 2, TITLE_Y), data.get("title", ""), font=tf, fill=(255, 255, 255), anchor="mm")
+        if cam in ("close", "punch"):
+            ccx, ccy, maxw = W // 2, py0 + int(ph * 0.88), pw - 120
         if cur["t0"] - 0.05 <= t_:
             caption(img, cur["text"], ccx, ccy, maxw, 70 if len(cur["text"].split()) <= 6 else 56)
+        if cur.get("cold") and u < 0.14:                          # 白フラッシュ
+            img = Image.blend(img, Image.new("RGB", (W, H), (255, 255, 255)), 1 - u / 0.14)
+        if cur.get("cold"):
+            ImageDraw.Draw(img).text((W // 2, py1 + 70), "LATER THAT NIGHT", font=ImageFont.truetype(BOLD, 44), fill=(220, 220, 220), anchor="mm")
+        if co is not None and segs[0]["t1"] + 0.03 < t_ < segs[1]["t0"]:   # 巻き戻し中：色を反転してノイズ
+            img = Image.eval(img, lambda v: 255 - v)
         return img
 
     n = int(total * FPS)

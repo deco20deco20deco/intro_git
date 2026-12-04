@@ -35,8 +35,12 @@ def posted_count() -> int:
 
 
 def plan(n: int) -> tuple[str, str]:
-    # 20261202: 台本スクロール型はやめて場面画像型のみ（ユーザー判断）。掴みは毎日順番に回す
-    return "scene", HOOKS[n % 4]
+    # 20261204: 写実（scene）と2Dアニメ会話劇（anime）を1日ずつ交互（ユーザー判断A案）。
+    # scene の掴みは scene 同士で順番に回す。anime は冒頭に「結末→巻き戻し」を必ず入れる（台本側 cold_open）
+    if n >= 3 and (n - 3) % 2 == 0:
+        return "anime", "cold_open"
+    k = n if n < 3 else 3 + (n - 3) // 2
+    return "scene", HOOKS[k % 4]
 
 
 def ensure_models():
@@ -52,11 +56,11 @@ def sh(*cmd):
     subprocess.run([str(c) for c in cmd], check=True)
 
 
-def upload(video: Path, title: str, desc: str) -> dict:
+def upload(video: Path, title: str, desc: str, synthetic: bool = True) -> dict:
     cmd = ["curl", "-sS", "-m", "900", "-X", "POST", UPLOAD_URL, "-H", "Authorization: Apikey proxy-injected",
            "-F", f"video=@{video}", "--form-string", "user=default", "--form-string", "platform[]=youtube",
            "--form-string", f"title={title}", "--form-string", f"youtube_description={desc}",
-           "--form-string", "privacyStatus=public", "--form-string", "containsSyntheticMedia=true",
+           "--form-string", "privacyStatus=public", "--form-string", f"containsSyntheticMedia={'true' if synthetic else 'false'}",
            "--form-string", "selfDeclaredMadeForKids=false"]
     for t in ("storytime", "confession", "relationships", "shorts"):
         cmd += ["--form-string", f"tags[]={t}"]
@@ -80,6 +84,8 @@ def run(path: str, post: bool, kind_override=None, hook_override=None):
     safe_q.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print("NGワード言い換え:", replaced or "なし", "/ 要確認:", data["_safe_words"]["warn"] or "なし")
     q = safe_q                                                                      # 以降は言い換え後の台本で作る
+    if kind == "anime":
+        return run_anime(q, data, slug, n, post)
     need = ["scenes", "hook_question", "climax_line", "climax_scene", "notification", "video_title"]
     missing = [k for k in need if k not in data]
     if missing:
@@ -116,15 +122,38 @@ def run(path: str, post: bool, kind_override=None, hook_override=None):
         final.unlink(missing_ok=True); main_mp4.unlink(missing_ok=True)   # 容量節約（元データはJSONから再生成できる）
 
 
+def run_anime(q, data, slug, n, post):
+    """2Dアニメ会話劇。YouTube 規約上、写実的でないアニメは合成メディアの表示不要（付けても可）"""
+    model, voices = ensure_models()
+    final = BASE / "videos" / f"{slug}.mp4"; final.parent.mkdir(exist_ok=True)
+    sh(sys.executable, BASE / "make_dialog_anime.py", q, "--out", final, "--model", model, "--voices", voices)
+    from qc import check
+    qc_ok, qc_res = check(str(final)); print("QC:", qc_res)
+    if post and not qc_ok:
+        sys.exit(f"品質検査NGのため投稿中止: {qc_res}")
+    title = data["video_title"][:95]
+    desc = data.get("description", data["video_title"]) + DESC_TAIL
+    res = upload(final, title, desc, synthetic=False) if post else {"dry_run": True}
+    yt = (res.get("results") or {}).get("youtube") or {}
+    rec = {"ts": datetime.now().strftime("%Y%m%d%H%M%S"), "slug": slug, "type": "anime", "hook": "cold_open", "n": n,
+           "title": title, "safe_words": data["_safe_words"], "qc": qc_res, "auto": True, "posted": bool(post and yt.get("success")),
+           "youtube_url": yt.get("url"), "request_id": res.get("request_id"), "error": None if yt.get("success") or not post else res}
+    with LOG.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    print(json.dumps(rec, ensure_ascii=False, indent=1))
+    if rec["posted"]:
+        final.unlink(missing_ok=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("next")
     r = sub.add_parser("run"); r.add_argument("input"); r.add_argument("--post", action="store_true")
-    r.add_argument("--type", choices=["scene", "script"]); r.add_argument("--hook", choices=HOOKS)
+    r.add_argument("--type", choices=["scene", "script", "anime"]); r.add_argument("--hook", choices=HOOKS)
     a = ap.parse_args()
     if a.cmd == "next":
         n = posted_count(); k, h = plan(n)
-        print(json.dumps({"n": n, "type": k, "hook": h, "dir": "queue" if k == "scene" else "scripts_queue"}))
+        print(json.dumps({"n": n, "type": k, "hook": h, "dir": {"scene": "queue", "anime": "dialog"}.get(k, "scripts_queue")}))
     else:
         run(a.input, a.post, a.type, a.hook)

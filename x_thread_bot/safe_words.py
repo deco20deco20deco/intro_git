@@ -60,6 +60,9 @@ def sanitize(data: dict):
     d["replies"] = [f(r, f"replies[{i}]") for i, r in enumerate(d.get("replies", []))]
     if isinstance(d.get("notification"), dict):
         d["notification"]["text"] = f(d["notification"]["text"], "notification")
+    for i, ln in enumerate(d.get("lines", [])):
+        if isinstance(ln, dict) and isinstance(ln.get("text"), str):
+            ln["text"] = f(ln["text"], f"lines[{i}]")
     if isinstance(d.get("climax_card"), dict):
         for k in ("message", "signature"):
             d["climax_card"][k] = f(d["climax_card"][k], f"climax_card.{k}")

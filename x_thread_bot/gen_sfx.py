@@ -26,6 +26,10 @@ LIB = {
     "page_turn": ("turning a single page of an old paper diary, soft and close, quiet room", 1.0),
     "pen": ("short scribble of a pen on paper, close", 0.8),
     "breath_in": ("a woman's sharp nervous inhale, close microphone, quiet room", 0.8),
+    "rewind": ("cassette tape rewinding fast with a short squeal, rewind transition", 1.2),
+    "phone_ring": ("old smartphone ringtone ringing once in a quiet room at night", 1.5),
+    "slam": ("hand slamming down on a wooden table, single hit", 0.8),
+    "camera_zoom": ("short cinematic camera zoom punch hit, tight and modern", 0.6),
 }
 
 

@@ -1,0 +1,237 @@
+{
+ "title": "3:12 AM",
+ "opener_sfx": "glass",
+ "cold_open": {
+  "line": 32
+ },
+ "cast": {
+  "me": {
+   "voice": "af_bella",
+   "pitch": 1.12,
+   "speed": 1.15,
+   "hair": "#7a3b1e",
+   "hair_style": "ponytail",
+   "top": "#2f8f8a",
+   "side": "left"
+  },
+  "him": {
+   "voice": "am_michael",
+   "pitch": 0.86,
+   "speed": 1.12,
+   "hair": "#1d1d1d",
+   "hair_style": "short",
+   "top": "#3b4a6b",
+   "glasses": true,
+   "side": "right"
+  }
+ },
+ "lines": [
+  {
+   "who": "me",
+   "text": "Why is there a cheese wheel the size of a tire in our hallway?",
+   "layout": "split",
+   "sfx": "door",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "I was going to ask you the same thing.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "Don't lie to me. It's addressed to you.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "Read the bottom. Ordered at 3:12 AM.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "So? You never sleep.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "I was asleep. You weren't.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "What is that supposed to mean?",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "Sit down. I need to show you something.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "This is our doorbell camera. Last Tuesday. 3 AM.",
+   "layout": "split",
+   "sfx": "ding",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "That's me?",
+   "layout": "solo",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "In my hoodie. Ordering a kayak.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "We don't have a kayak.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "We do now. It's in the garage.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "Okay, but who is Brenda?",
+   "layout": "solo",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "Every week a text. Picked it up again. See you Thursday.",
+   "layout": "split",
+   "sfx": "phone_buzz",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "You thought I was cheating.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "You hid your phone every Thursday!",
+   "layout": "split",
+   "sfx": "slam",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "Because Brenda is the delivery driver.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "She takes everything back for us. Every single week.",
+   "layout": "split",
+   "sfx": "impact",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "How much have I bought?",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "Twelve lamps. A harp. Six pounds of glitter.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "A harp?",
+   "layout": "solo",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "You were very confident about the harp.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "Why didn't you tell me?",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "You were so happy at breakfast. I didn't want you embarrassed.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "So you and Brenda just handled it.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "She knows our gate code. She sends me photos of the boxes.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "I accused you of an affair with our delivery driver.",
+   "layout": "solo",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "She'll love that. She's sixty-eight.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "What do we do with the cheese?",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "Brenda's coming Thursday.",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "me",
+   "text": "Brenda knows everything, doesn't she?",
+   "layout": "split",
+   "phone": false
+  },
+  {
+   "who": "him",
+   "text": "Brenda has always known.",
+   "layout": "split",
+   "sfx": "sting",
+   "phone": false
+  }
+ ],
+ "video_title": "I accused my husband of an affair. It was our delivery driver. #shorts",
+ "description": "A cheese wheel, a harp, and a woman named Brenda. Original animated story.",
+ "twist_type": "I was the one in the wrong"
+}
