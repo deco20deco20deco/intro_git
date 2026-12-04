@@ -1,0 +1,26 @@
+{
+  "title": "2 AM CALL",
+  "opener_sfx": "phone_buzz",
+  "cast": {
+    "me":  {"voice": "af_bella", "pitch": 1.12, "speed": 1.15, "hair": "#7a3b1e", "hair_style": "ponytail", "top": "#2f8f8a", "side": "left"},
+    "him": {"voice": "am_michael", "pitch": 0.86, "speed": 1.12, "hair": "#1d1d1d", "hair_style": "short", "top": "#3b4a6b", "glasses": true, "side": "right"}
+  },
+  "lines": [
+    {"who": "him", "text": "I know what your husband did.", "layout": "split"},
+    {"who": "me",  "text": "Who is this?", "layout": "split"},
+    {"who": "him", "text": "Check your fridge. Third shelf.", "layout": "split"},
+    {"who": "me",  "text": "My fridge?", "layout": "solo", "phone": true},
+    {"who": "him", "text": "Behind the milk. Hurry.", "layout": "split"},
+    {"who": "me",  "text": "There's a box. With my name on it.", "layout": "solo", "sfx": "door"},
+    {"who": "him", "text": "Don't open it yet.", "layout": "split"},
+    {"who": "me",  "text": "Tell me who you are. Now.", "layout": "split"},
+    {"who": "him", "text": "Your neighbor. Apartment 4B.", "layout": "split"},
+    {"who": "me",  "text": "He's been at your place every night this month.", "layout": "split"},
+    {"who": "him", "text": "Learning to bake. Your birthday cake.", "layout": "split", "sfx": "impact"},
+    {"who": "me",  "text": "So the lipstick receipt?", "layout": "split"},
+    {"who": "him", "text": "Food coloring. He thought it was lipstick red.", "layout": "split"},
+    {"who": "me",  "text": "Then why are you calling me at 2 AM?", "layout": "split"},
+    {"who": "him", "text": "Because he burned my oven. Twice.", "layout": "split"},
+    {"who": "him", "text": "Please. Take him back.", "layout": "solo", "phone": true}
+  ]
+}
